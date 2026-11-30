@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { setIntl } from "@/tests/testUtils";
 import en from "@/messages/en.json";
@@ -147,9 +148,20 @@ it("closes the menu with Escape and returns focus without closing the dialog", a
     expect(onClose).not.toHaveBeenCalled();
 });
 
+it("shows the current choice in the dropdown before hydration", () => {
+    const html = renderToString(
+        <RetentionProvider item={item}>
+            <ApprovalRetention />
+        </RetentionProvider>
+    );
+    expect(html).toContain(en.admin.requests.retention.requester);
+});
+
 it("disables the dropdown while the retention choice is being saved", async () => {
     let finish!: (result: Awaited<ReturnType<typeof setRequestRetention>>) => void;
-    vi.mocked(setRequestRetention).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    vi.mocked(setRequestRetention).mockReturnValueOnce(
+        new Promise((resolve) => (finish = resolve))
+    );
     const onClose = vi.fn();
     render(<RetentionDialog item={item} title="A movie" onClose={onClose} />);
     await chooseRetention(en.admin.requests.retention.keep);

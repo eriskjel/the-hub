@@ -79,7 +79,10 @@ export function Select({
                     className
                 )}
             >
-                <SelectValue placeholder={placeholder} />
+                {/* The label as children, so server HTML has it; Radix only copies it in after mount. */}
+                <SelectValue placeholder={placeholder}>
+                    {mapped.find((o) => o.value === innerValue)?.label}
+                </SelectValue>
                 <SelectIcon asChild>
                     <ChevronDown className="text-muted h-4 w-4 shrink-0" aria-hidden />
                 </SelectIcon>

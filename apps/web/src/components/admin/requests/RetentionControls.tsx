@@ -60,7 +60,6 @@ function RetentionFields({
             <Select
                 aria-label={t("label")}
                 value={choice.policy}
-                disabled={disabled}
                 onValueChange={(value) =>
                     onChange(
                         value === "remove"
