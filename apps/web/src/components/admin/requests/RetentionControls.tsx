@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { setRequestRetention } from "@/lib/admin/mediaQueue.actions";
 import type { QueueItem } from "@/lib/media/queue.server";
 import { retentionSchema, type RetentionChoice } from "@/lib/media/retention";
@@ -56,24 +57,24 @@ function RetentionFields({
     return (
         <fieldset disabled={disabled} className="space-y-3">
             <legend className="mb-2 text-sm font-semibold">{t("label")}</legend>
-            <select
+            <Select
                 aria-label={t("label")}
                 value={choice.policy}
-                onChange={(e) =>
+                disabled={disabled}
+                onValueChange={(value) =>
                     onChange(
-                        e.target.value === "remove"
+                        value === "remove"
                             ? { policy: "remove", days: 30 }
-                            : { policy: e.target.value as "keep" | "requester" }
+                            : { policy: value as "keep" | "requester" }
                     )
                 }
-                className="border-border bg-surface w-full rounded-lg border px-3 py-2 text-sm"
-            >
-                <option value="requester">{t("requester")}</option>
-                <option value="keep">{t("keep")}</option>
-                <option value="remove" disabled={!removable}>
-                    {t("remove")}
-                </option>
-            </select>
+                options={[
+                    { value: "requester", label: t("requester") },
+                    { value: "keep", label: t("keep") },
+                    { value: "remove", label: t("remove"), disabled: !removable },
+                ]}
+                className="text-sm"
+            />
             {choice.policy === "remove" && (
                 <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +145,7 @@ export function RetentionDialog({
 
     // Not autoFocus: the modal attaches its portal in an effect, after autoFocus has run.
     useEffect(() => {
-        formRef.current?.querySelector("select")?.focus();
+        formRef.current?.querySelector<HTMLButtonElement>('[role="combobox"]')?.focus();
     }, []);
     return (
         <Modal title={t("retention.title", { title })} onClose={close}>
