@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { requireAdmin } from "@/lib/auth/requireAdmin.server";
 import AdventDoorEditor from "@/components/admin/advent/AdventDoorEditor";
 import HerDoorPanel from "@/components/admin/advent/HerDoorPanel";
 import { loadAdminDoor } from "@/lib/advent/admin.server";
@@ -18,6 +19,8 @@ export default async function AdminAdventDoorPage({
     params: Promise<{ locale: string; day: string }>;
 }) {
     const { locale, day: rawDay } = await params;
+    // The admin layout doesn't re-run on client navigation, so check here too.
+    await requireAdmin(locale);
     const t = await getTranslations("admin.advent");
     const today = adventToday();
     const year = adventYear(today);
