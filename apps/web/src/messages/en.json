@@ -712,12 +712,13 @@
         "unlock": "Unlock",
         "wrong": "Not quite … try again",
         "tooMany": "Too many tries. Ask me!",
-        "adminViewing": "Admin: you see the calendar the way she does.",
+        "adminViewing": "Admin: tapping a door is a test. Nothing changes for her.",
         "adminPreviewing": "Admin: previewing every door. Nothing is saved.",
         "adminPreview": "Preview all",
         "adminSeeAsHer": "See as her",
-        "adminForceOpen": "Open for her now",
-        "adminForceClose": "Close again",
-        "adminForced": "Opened by you"
+        "adminForced": "Opened for her",
+        "adminEdit": "Edit doors",
+        "adminTest": "Test – her calendar doesn't change",
+        "adminShowContent": "Show content"
     }
 }

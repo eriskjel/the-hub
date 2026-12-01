@@ -155,6 +155,26 @@ describe("loadAdventDoors", () => {
         });
         expect(doors.every((d) => d.state === "open")).toBe(true);
     });
+
+    it("gives admins test content for locked doors, keeping her states", async () => {
+        const doors = await loadAdventDoors({
+            year: 2026,
+            openThrough: 5,
+            locale: "no",
+            forAdmin: true,
+            now: NOW,
+        });
+        expect(doors[3]).toMatchObject({ state: "passcode", test: { title: "Title 4" } });
+        expect(doors[8]).toMatchObject({ state: "future", test: { title: "secret future" } });
+        expect(doors[2]).toMatchObject({ state: "timed", test: { title: "Title 3" } });
+        expect(doors[1]).toMatchObject({ state: "open", content: null });
+        expect(doors[1].test).toBeUndefined();
+    });
+
+    it("never gives her test content", async () => {
+        const doors = await loadAdventDoors({ year: 2026, openThrough: 5, locale: "no", now: NOW });
+        expect(doors.every((d) => d.test === undefined)).toBe(true);
+    });
 });
 
 describe("tryPasscode", () => {

@@ -712,12 +712,13 @@
         "unlock": "Lås opp",
         "wrong": "Ikke helt … prøv igjen",
         "tooMany": "For mange forsøk. Spør meg!",
-        "adminViewing": "Admin: du ser kalenderen slik hun ser den.",
+        "adminViewing": "Admin: å trykke på en luke er en test. Ingenting endres for henne.",
         "adminPreviewing": "Admin: forhåndsvisning av alle luker. Ingenting lagres.",
         "adminPreview": "Forhåndsvis alle",
         "adminSeeAsHer": "Se som henne",
-        "adminForceOpen": "Åpne for henne nå",
-        "adminForceClose": "Lukk igjen",
-        "adminForced": "Åpnet av deg"
+        "adminForced": "Åpnet for henne",
+        "adminEdit": "Rediger luker",
+        "adminTest": "Test – kalenderen hennes endres ikke",
+        "adminShowContent": "Vis innhold"
     }
 }

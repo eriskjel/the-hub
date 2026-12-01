@@ -38,7 +38,7 @@ export default async function AdventPage({
     searchParams,
 }: {
     params: Promise<{ locale: string }>;
-    searchParams: Promise<{ preview?: string }>;
+    searchParams: Promise<{ preview?: string; test?: string }>;
 }) {
     const { locale: rawLocale } = await params;
     const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
@@ -52,7 +52,9 @@ export default async function AdventPage({
     const today = adventToday();
     const year = adventYear(today);
     const isAdmin = viewer.kind === "admin";
-    const preview = isAdmin && (await searchParams).preview === "1";
+    const query = await searchParams;
+    const preview = isAdmin && query.preview === "1";
+    const testDay = isAdmin && !preview ? Number(query.test) || undefined : undefined;
     const openThrough = unlockedThrough(year, today);
     const doors = await loadAdventDoors({ year, openThrough, locale, preview, forAdmin: isAdmin });
     const greeting = process.env.ADVENT_GREETING?.trim();
@@ -78,9 +80,9 @@ export default async function AdventPage({
         unlock: t("unlock"),
         wrong: t("wrong"),
         tooMany: t("tooMany"),
-        adminForceOpen: t("adminForceOpen"),
-        adminForceClose: t("adminForceClose"),
         adminForced: t("adminForced"),
+        adminTest: t("adminTest"),
+        adminShowContent: t("adminShowContent"),
     };
 
     return (
@@ -93,6 +95,7 @@ export default async function AdventPage({
                         <a href={preview ? "?" : "?preview=1"}>
                             {preview ? t("adminSeeAsHer") : t("adminPreview")}
                         </a>
+                        <a href={`/${locale}/admin/advent`}>{t("adminEdit")}</a>
                     </nav>
                 )}
 
@@ -112,6 +115,7 @@ export default async function AdventPage({
                     doors={doors}
                     today={openThrough}
                     isAdmin={isAdmin && !preview}
+                    testDay={testDay}
                     labels={labels}
                 />
             </main>

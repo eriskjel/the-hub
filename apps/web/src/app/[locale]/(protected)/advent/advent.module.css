@@ -402,6 +402,22 @@
     color: #fff3cf;
 }
 
+/* Admin dry runs: says nothing is saved for her */
+.testBanner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: -8px -4px 14px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px dashed var(--gold-deep);
+    background: rgba(233, 196, 106, 0.18);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
 .forced {
     position: absolute;
     top: 6px;

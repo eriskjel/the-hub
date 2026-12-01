@@ -25,9 +25,12 @@ export type DoorContent = {
  * - passcode: needs a code given in person
  * - open:     content included
  *
- * `forced` is only set for admins: the door was opened early with "unlock now".
+ * Admin only:
+ * - `forced`: the door was opened for her early ("open for her now").
+ * - `test`:   the content of a door that isn't open for her, so the admin can
+ *             test it without opening it. Never set for her.
  */
-export type Door = { day: number; forced?: boolean } & (
+export type Door = { day: number; forced?: boolean; test?: DoorContent | null } & (
     | { state: "future" }
     | { state: "timed"; unlockAt: string; unlockLabel: string }
     | { state: "passcode" }
@@ -161,7 +164,7 @@ export async function loadAdventDoors(opts: {
     locale: string;
     /** Admin preview: show every door's content regardless of locks. */
     preview?: boolean;
-    /** Include `forced` so the admin controls can show it. */
+    /** Include `forced`, and `test` content for doors that aren't open for her. */
     forAdmin?: boolean;
     now?: Date;
 }): Promise<Door[]> {
@@ -180,7 +183,7 @@ export async function loadAdventDoors(opts: {
 
     const signed = await signImages(
         [...rows.values()]
-            .filter((r) => states[r.day - 1] === "open" && r.image_path)
+            .filter((r) => (opts.forAdmin || states[r.day - 1] === "open") && r.image_path)
             .map((r) => r.image_path!)
     );
 
@@ -188,11 +191,13 @@ export async function loadAdventDoors(opts: {
         const day = i + 1;
         const row = rows.get(day);
         const forced = opts.forAdmin ? !!row?.force_open : undefined;
+        const test = opts.forAdmin ? (row ? toContent(row, signed) : null) : undefined;
         switch (state) {
             case "timed":
                 return {
                     day,
                     forced,
+                    test,
                     state,
                     unlockAt: row!.unlock_at!,
                     unlockLabel: formatUnlock(row!.unlock_at!, opts.locale),
@@ -200,7 +205,7 @@ export async function loadAdventDoors(opts: {
             case "open":
                 return { day, forced, state, content: row ? toContent(row, signed) : null };
             default:
-                return { day, forced, state };
+                return { day, forced, test, state };
         }
     });
 }
