@@ -180,8 +180,11 @@ export async function saveDoorContent(
 
     const current = (await loadRows(year, day)).get(day);
     const previousImage = current?.image_path ?? null;
-    // Keep what's stored (it may have been set by hand), or take a fresh upload for this door.
-    if (imagePath && imagePath !== previousImage && !isUploadedImagePath(imagePath, year, day)) {
+    const uploads = await listDoorUploads(year, day);
+    // Keep what's stored (it may have been set by hand), or take a fresh upload for
+    // this door that is still in storage. A tab opened before another save may hold
+    // an upload that save already deleted; saving it would point the door at nothing.
+    if (imagePath && imagePath !== previousImage && !uploads.includes(imagePath)) {
         errors.image = "invalidImage";
     }
     if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -203,13 +206,23 @@ export async function saveDoorContent(
     );
     if (error) throw new Error(`Failed to save advent door: ${error.message}`);
 
-    // Tidy up an image this page uploaded and the door no longer uses.
-    if (previousImage && previousImage !== imagePath) {
-        if (isUploadedImagePath(previousImage, year, day)) {
-            await db.storage.from(IMAGE_BUCKET).remove([previousImage]);
-        }
-    }
+    // Tidy up every image this page uploaded for the door that it no longer uses:
+    // the one it replaced, and any picked and then swapped out before saving.
+    // Hand-set paths don't match the upload naming, so they're never touched.
+    const unused = uploads.filter((path) => path !== imagePath);
+    if (unused.length > 0) await db.storage.from(IMAGE_BUCKET).remove(unused);
     return { ok: true };
+}
+
+/** Paths of the images uploaded from the admin page for one door. */
+async function listDoorUploads(year: number, day: number): Promise<string[]> {
+    const { data, error } = await createAdminClient()
+        .storage.from(IMAGE_BUCKET)
+        .list(String(year), { search: `${pad(day)}-`, limit: 1000 });
+    if (error) throw new Error(`Failed to list advent images: ${error.message}`);
+    return (data ?? [])
+        .map((file) => `${year}/${file.name}`)
+        .filter((path) => isUploadedImagePath(path, year, day));
 }
 
 /**

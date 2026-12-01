@@ -65,6 +65,10 @@ without a deployment.
 
 The Table Editor (`advent_door`) still works for anything the page doesn't cover.
 An `image_path` set by hand there (e.g. `2026/07.jpg`) is kept when you save from the page.
+Saving a door deletes the other images uploaded from the page for that door (replaced
+ones, and ones swapped out before saving); hand-set paths are never deleted. If the
+door was saved in another tab since you opened the editor, its image may be gone and
+the save asks you to upload it again.
 
 How each door works:
 

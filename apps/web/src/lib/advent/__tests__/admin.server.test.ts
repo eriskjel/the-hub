@@ -46,8 +46,11 @@ const input = (extra: Partial<DoorInput> = {}): DoorInput => ({
 
 let db: FakeDb;
 let removed: string[];
+/** Object paths in the fake `advent` bucket. */
+let stored: Set<string>;
 beforeEach(() => {
     removed = [];
+    stored = new Set(["2026/04-aaaaaaaa.jpg"]);
     db = fakeDb(
         {
             advent_door: [
@@ -71,8 +74,16 @@ beforeEach(() => {
                         data: { path, token: "tok" },
                         error: null,
                     }),
+                    list: async (folder: string, opts: { search: string }) => ({
+                        data: [...stored]
+                            .filter((p) => p.startsWith(`${folder}/`))
+                            .map((p) => ({ name: p.slice(folder.length + 1) }))
+                            .filter((f) => f.name.includes(opts.search)),
+                        error: null,
+                    }),
                     remove: async (paths: string[]) => {
                         removed.push(...paths);
+                        paths.forEach((p) => stored.delete(p));
                         return { error: null };
                     },
                 }),
@@ -148,9 +159,12 @@ describe("saveDoorContent", () => {
 
     it("keeps a hand-set image path and accepts a fresh upload for the same door", async () => {
         door(9).image_path = "2026/09.jpg";
+        stored.add("2026/09.jpg");
         expect(await saveDoorContent(2026, 9, input({ imagePath: "2026/09.jpg" }))).toEqual({
             ok: true,
         });
+        stored.add("2026/09-0123abcd.png");
+        stored.add("2026/10-0123abcd.png");
         expect(
             await saveDoorContent(2026, 9, input({ imagePath: "2026/09-0123abcd.png" }))
         ).toEqual({
@@ -169,6 +183,28 @@ describe("saveDoorContent", () => {
         await saveDoorContent(2026, 4, input({ imagePath: null }));
         expect(door(4).image_path).toBeNull();
         expect(removed).toEqual(["2026/04-aaaaaaaa.jpg"]);
+    });
+
+    it("rejects a stale save of an image another save already deleted", async () => {
+        stored.add("2026/04-bbbbbbbb.jpg");
+        // First tab swaps the image: the old one is deleted.
+        await saveDoorContent(2026, 4, input({ imagePath: "2026/04-bbbbbbbb.jpg" }));
+        expect(removed).toEqual(["2026/04-aaaaaaaa.jpg"]);
+        // Second tab, opened before that, still submits the old image.
+        expect(
+            await saveDoorContent(2026, 4, input({ imagePath: "2026/04-aaaaaaaa.jpg" }))
+        ).toEqual({ ok: false, errors: { image: "invalidImage" } });
+        expect(door(4).image_path).toBe("2026/04-bbbbbbbb.jpg");
+        expect(stored.has("2026/04-bbbbbbbb.jpg")).toBe(true);
+    });
+
+    it("deletes uploads that were swapped out before saving", async () => {
+        ["2026/04-cccccccc.png", "2026/04-bbbbbbbb.jpg", "2026/05-dddddddd.jpg"].forEach((p) =>
+            stored.add(p)
+        );
+        await saveDoorContent(2026, 4, input({ imagePath: "2026/04-bbbbbbbb.jpg" }));
+        expect(removed.sort()).toEqual(["2026/04-aaaaaaaa.jpg", "2026/04-cccccccc.png"]);
+        expect(stored.has("2026/05-dddddddd.jpg")).toBe(true);
     });
 });
 
