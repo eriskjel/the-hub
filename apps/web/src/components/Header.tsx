@@ -5,6 +5,7 @@ import { ReactElement } from "react";
 import type { User } from "@supabase/supabase-js";
 import { isAdminFromUser } from "@/lib/auth/isAdmin";
 import { getOwnMembership } from "@/lib/media/membership.server";
+import { adventToday, isRecipient } from "@/lib/advent/calendar.server";
 import ThemeToggle from "@/components/ThemeToggle";
 import UserMenu from "@/components/UserMenu";
 
@@ -23,6 +24,9 @@ export default async function Header({ variant = "solid", mode = "sticky" }: Hea
     } = await supabase.auth.getUser();
 
     const isMediaMember = user ? await hasMediaAccess(user) : false;
+    const isAdmin = isAdminFromUser(user);
+    // Her during December; admins all year so they can prepare it.
+    const showAdvent = !!user && (isAdmin || (isRecipient(user) && adventToday().month === 12));
 
     const position = mode === "fixed" ? "fixed" : "sticky";
     const base = `${position} top-0 z-50 h-16 w-full backdrop-blur-sm`;
@@ -35,8 +39,9 @@ export default async function Header({ variant = "solid", mode = "sticky" }: Hea
                 <ul className="flex gap-4 sm:gap-8">
                     <NavItems
                         isLoggedIn={!!user}
-                        isAdmin={isAdminFromUser(user)}
+                        isAdmin={isAdmin}
                         isMediaMember={isMediaMember}
+                        showAdvent={showAdvent}
                         t={t}
                     />
                 </ul>
@@ -72,12 +77,19 @@ type NavAuthProps = {
     isLoggedIn: boolean;
     isAdmin: boolean;
     isMediaMember: boolean;
+    showAdvent: boolean;
     t: (key: string) => string;
 };
 
-function NavItems({ isLoggedIn, isAdmin, isMediaMember, t }: NavAuthProps): ReactElement {
+function NavItems({
+    isLoggedIn,
+    isAdmin,
+    isMediaMember,
+    showAdvent,
+    t,
+}: NavAuthProps): ReactElement {
     return isLoggedIn ? (
-        <AuthLinks isAdmin={isAdmin} isMediaMember={isMediaMember} t={t} />
+        <AuthLinks isAdmin={isAdmin} isMediaMember={isMediaMember} showAdvent={showAdvent} t={t} />
     ) : (
         <GuestLinks t={t} />
     );
@@ -86,10 +98,12 @@ function NavItems({ isLoggedIn, isAdmin, isMediaMember, t }: NavAuthProps): Reac
 function AuthLinks({
     isAdmin,
     isMediaMember,
+    showAdvent,
     t,
 }: {
     isAdmin: boolean;
     isMediaMember: boolean;
+    showAdvent: boolean;
     t: (k: string) => string;
 }): ReactElement {
     return (
@@ -108,6 +122,18 @@ function AuthLinks({
                 <li>
                     <Link href="/requests" className="hover:text-gray-300">
                         {t("header.requests")}
+                    </Link>
+                </li>
+            )}
+            {showAdvent && (
+                <li>
+                    <Link
+                        href="/advent"
+                        className="hover:text-gray-300"
+                        aria-label={t("header.advent")}
+                    >
+                        <span aria-hidden>🎄</span>
+                        <span className="max-sm:hidden"> {t("header.advent")}</span>
                     </Link>
                 </li>
             )}

@@ -6,7 +6,8 @@
         "admin": "Admin",
         "themeLight": "Lys modus",
         "themeDark": "Mørk modus",
-        "requests": "Ønsker"
+        "requests": "Ønsker",
+        "advent": "Julekalender"
     },
     "login": {
         "title": "Vennligst logg inn",
@@ -694,5 +695,29 @@
             "notStarted": "Vi jobber fortsatt med automatisk behandling. Foreløpig samles ønskene i køen.",
             "active": "Ønsker behandles automatisk."
         }
+    },
+    "advent": {
+        "title": "Julekalender",
+        "daysLeft": "{count, plural, =0 {God jul!} one {# dag til julaften} other {# dager til julaften}}",
+        "notYet": "Lukene åpner 1. desember",
+        "opensIn": "{count, plural, one {Åpner i morgen} other {Åpner om # dager}}",
+        "empty": "Denne luka er tom … foreløpig.",
+        "close": "Lukk",
+        "door": "Luke {day}",
+        "today": "I dag",
+        "timedHint": "Kan ikke åpnes før {time}",
+        "passcodeTitle": "Denne luka åpner vi sammen",
+        "passcodeHint": "Du trenger et passord – og det får du bare av meg.",
+        "passcodePlaceholder": "Passord",
+        "unlock": "Lås opp",
+        "wrong": "Ikke helt … prøv igjen",
+        "tooMany": "For mange forsøk. Spør meg!",
+        "adminViewing": "Admin: du ser kalenderen slik hun ser den.",
+        "adminPreviewing": "Admin: forhåndsvisning av alle luker. Ingenting lagres.",
+        "adminPreview": "Forhåndsvis alle",
+        "adminSeeAsHer": "Se som henne",
+        "adminForceOpen": "Åpne for henne nå",
+        "adminForceClose": "Lukk igjen",
+        "adminForced": "Åpnet av deg"
     }
 }
