@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Door } from "../calendar.server";
 import AdventCalendar, {
@@ -49,6 +49,7 @@ beforeEach(() => {
     });
 });
 afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     vi.clearAllMocks();
 });
@@ -130,6 +131,7 @@ it("does not allow a recipient to use the admin test query or see future content
 });
 
 it("asks for the passcode again once a refresh shows the door was relocked", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     unlock.mockResolvedValueOnce({ ok: true, content });
     const locked = () => doors({ day: 13, state: "passcode" });
     const calendar = (list: Door[]) => (
@@ -146,7 +148,10 @@ it("asks for the passcode again once a refresh shows the door was relocked", asy
     fireEvent.click(door13());
     fireEvent.change(screen.getByPlaceholderText("Code"), { target: { value: "secret" } });
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
-    expect(await screen.findByRole("heading", { name: "Gift" })).toBeVisible();
+    await waitFor(() => expect(unlock).toHaveBeenCalledTimes(1));
+    // Skip the pause before opening and the door animation.
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(screen.getByRole("heading", { name: "Gift" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     // Until a refresh arrives, the unlocked content stays available.
@@ -162,6 +167,7 @@ it("asks for the passcode again once a refresh shows the door was relocked", asy
 });
 
 it("switches an open door back to the passcode prompt when it is relocked while shown", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     unlock.mockResolvedValueOnce({ ok: true, content });
     const locked = () => doors({ day: 13, state: "passcode" });
     const calendar = (list: Door[]) => (
@@ -177,7 +183,10 @@ it("switches an open door back to the passcode prompt when it is relocked while 
     fireEvent.click(screen.getAllByRole("button", { name: /^Door 13/ })[0]);
     fireEvent.change(screen.getByPlaceholderText("Code"), { target: { value: "secret" } });
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
-    expect(await screen.findByRole("heading", { name: "Gift" })).toBeVisible();
+    await waitFor(() => expect(unlock).toHaveBeenCalledTimes(1));
+    // Skip the pause before opening and the door animation.
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(screen.getByRole("heading", { name: "Gift" })).toBeVisible();
 
     rerender(calendar(locked()));
     expect(screen.getByPlaceholderText("Code")).toBeVisible();
