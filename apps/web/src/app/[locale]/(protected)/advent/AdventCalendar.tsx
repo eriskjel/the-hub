@@ -156,6 +156,8 @@ export default function AdventCalendar({
     const [modal, setModal] = useState<Modal | null>(() =>
         isAdmin && testDay && doors[testDay - 1] ? adminModalFor(doors[testDay - 1]) : null
     );
+    const [passcode, setPasscode] = useState("");
+    const [passcodeError, setPasscodeError] = useState<string | null>(null);
     // Content unlocked with a passcode during this visit (the server has it from now on).
     const [unlocked, setUnlocked] = useState<Record<number, DoorContent>>({});
     // A refresh after the unlock reports the door open, so if a newer list says
@@ -169,9 +171,14 @@ export default function AdventCalendar({
             );
             return kept.length === Object.keys(u).length ? u : Object.fromEntries(kept);
         });
+        // If she's reading that door right now, ask for the code again (or close it).
+        const shown = modal?.kind === "content" && !modal.test ? doors[modal.day - 1] : null;
+        if (shown && unlocked[shown.day] && shown.state !== "open") {
+            setPasscode("");
+            setPasscodeError(null);
+            setModal(shown.state === "passcode" ? { kind: "passcode", day: shown.day } : null);
+        }
     }
-    const [passcode, setPasscode] = useState("");
-    const [passcodeError, setPasscodeError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const timers = useRef<number[]>([]);

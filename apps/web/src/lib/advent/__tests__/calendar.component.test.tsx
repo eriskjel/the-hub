@@ -160,3 +160,27 @@ it("asks for the passcode again once a refresh shows the door was relocked", asy
     expect(screen.getByPlaceholderText("Code")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Gift" })).not.toBeInTheDocument();
 });
+
+it("switches an open door back to the passcode prompt when it is relocked while shown", async () => {
+    unlock.mockResolvedValueOnce({ ok: true, content });
+    const locked = () => doors({ day: 13, state: "passcode" });
+    const calendar = (list: Door[]) => (
+        <AdventCalendar
+            storageKey="advent-test"
+            doors={list}
+            today={13}
+            isAdmin={false}
+            labels={labels}
+        />
+    );
+    const { rerender } = render(calendar(locked()));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Door 13/ })[0]);
+    fireEvent.change(screen.getByPlaceholderText("Code"), { target: { value: "secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    expect(await screen.findByRole("heading", { name: "Gift" })).toBeVisible();
+
+    rerender(calendar(locked()));
+    expect(screen.getByPlaceholderText("Code")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Gift" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Empty")).not.toBeInTheDocument();
+});
