@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb, type FakeDb } from "@/tests/fakeSupabase";
 
 const { createAdmin } = vi.hoisted(() => ({ createAdmin: vi.fn() }));
@@ -8,6 +8,7 @@ vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import {
+    adventToday,
     doorState,
     isRecipient,
     loadAdventDoors,
@@ -15,6 +16,42 @@ import {
     setForceOpen,
     tryPasscode,
 } from "../calendar.server";
+import { daysUntilChristmasEve, unlockedThrough } from "../dates";
+
+describe("adventToday", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+    });
+
+    it("ignores the development date in production and opens only door 1 on December 1", () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-11-30T23:30:00Z"));
+        vi.stubEnv("NODE_ENV", "production");
+        vi.stubEnv("ADVENT_TODAY", "2026-12-10");
+
+        const today = adventToday();
+        expect(today).toEqual({ year: 2026, month: 12, day: 1 });
+        expect(daysUntilChristmasEve(2026, today)).toBe(23);
+        expect(unlockedThrough(2026, today)).toBe(1);
+    });
+
+    it("uses the real Oslo date in development when there is no override", () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-12-01T09:00:00Z"));
+        vi.stubEnv("NODE_ENV", "development");
+        vi.stubEnv("ADVENT_TODAY", undefined);
+
+        expect(adventToday()).toEqual({ year: 2026, month: 12, day: 1 });
+    });
+
+    it("allows an explicit development preview date", () => {
+        vi.stubEnv("NODE_ENV", "development");
+        vi.stubEnv("ADVENT_TODAY", "2026-12-10");
+
+        expect(adventToday()).toEqual({ year: 2026, month: 12, day: 10 });
+    });
+});
 
 const NOW = new Date("2026-12-05T12:00:00Z");
 const row = (day: number, extra: Record<string, unknown> = {}) => ({
