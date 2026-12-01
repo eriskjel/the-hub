@@ -79,8 +79,10 @@ export async function getAdventViewer(): Promise<Viewer | null> {
         data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
-    if (isRecipient(user)) return { kind: "recipient", user };
+    // Admin first: an admin listed in ADVENT_RECIPIENT keeps the controls and
+    // can test passcodes without using them up.
     if (isAdminFromUser(user)) return { kind: "admin", user };
+    if (isRecipient(user)) return { kind: "recipient", user };
     return null;
 }
 

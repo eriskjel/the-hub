@@ -207,8 +207,10 @@ export default function AdventCalendar({
         later(() => setShaking((d) => (d === day ? null : d)), 1800);
     };
 
+    // Prefer the server's content once it reports the door open: its signed
+    // image URL is fresh, while the one cached at unlock time expires.
     const contentOf = (door: Door): DoorContent | null | undefined =>
-        unlocked[door.day] ?? (door.state === "open" ? door.content : undefined);
+        door.state === "open" ? door.content : unlocked[door.day];
 
     const openDoor = (day: number) => {
         if (opened.has(day)) {
@@ -286,7 +288,7 @@ export default function AdventCalendar({
                             key={day}
                             type="button"
                             onClick={() => onDoor(door)}
-                            aria-label={labels.door[day]}
+                            aria-label={hint ? `${labels.door[day]}. ${hint}` : labels.door[day]}
                             className={[
                                 styles.door,
                                 size ? styles[size] : "",
@@ -294,7 +296,9 @@ export default function AdventCalendar({
                                 door.state === "future" ? styles.locked : styles.unlocked,
                                 isOpen ? styles.open : "",
                                 isToday ? styles.today : "",
-                                justOpened === day ? styles.opening : "",
+                                // Only while there's content: an admin can close a
+                                // force-opened door again, and the animation ends hidden.
+                                justOpened === day && available ? styles.opening : "",
                                 shaking === day ? styles.shake : "",
                             ].join(" ")}
                         >
