@@ -94,7 +94,8 @@ export function osloLocalToIso(local: string): string | null {
     // Guess with the offset at that wall time, then correct once around DST changes.
     let instant = wall - osloOffsetMs(new Date(wall));
     instant = wall - osloOffsetMs(new Date(instant));
-    return new Date(instant).toISOString();
+    const iso = new Date(instant).toISOString();
+    return isoToOsloLocal(iso) === local ? iso : null;
 }
 
 /** An ISO timestamp as a `datetime-local` value in Oslo time. */

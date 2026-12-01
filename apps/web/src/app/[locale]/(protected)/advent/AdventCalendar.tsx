@@ -1,7 +1,6 @@
 "use client";
 
 import {
-    type CSSProperties,
     type FormEvent,
     useCallback,
     useEffect,
@@ -13,9 +12,11 @@ import {
 } from "react";
 import { Check, Clock, FlaskConical, KeyRound, Lock } from "lucide-react";
 import type { Door, DoorContent } from "@/lib/advent/calendar.server";
+import { formatCountdown, useNowSeconds } from "@/lib/advent/countdown";
 import { useAdventRefresh } from "@/lib/advent/useAdventRefresh";
 import { unlockWithPasscode } from "./actions";
 import styles from "./advent.module.css";
+import AdventContentCard from "./AdventContentCard";
 
 export type AdventLabels = {
     door: Record<number, string>;
@@ -30,6 +31,7 @@ export type AdventLabels = {
     unlock: string;
     wrong: string;
     tooMany: string;
+    unlockFailed: string;
     adminForced: string;
     adminTest: string;
     adminShowContent: string;
@@ -110,44 +112,6 @@ function useOpenedDoors(storageKey: string) {
         [storageKey]
     );
     return { opened, markOpened };
-}
-
-// --- a clock that ticks once a second, only in the browser --------------------
-
-function subscribeClock(notify: () => void) {
-    const id = window.setInterval(notify, 1000);
-    return () => window.clearInterval(id);
-}
-const subscribeNever = () => () => {};
-const nowSeconds = () => Math.floor(Date.now() / 1000);
-const zero = () => 0;
-
-function useNowSeconds(enabled: boolean): number | null {
-    const now = useSyncExternalStore(
-        enabled ? subscribeClock : subscribeNever,
-        enabled ? nowSeconds : zero,
-        zero
-    );
-    return enabled && now > 0 ? now : null;
-}
-
-function formatCountdown(seconds: number): string {
-    const d = Math.floor(seconds / 86400);
-    const h = Math.floor((seconds % 86400) / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return d > 0 ? `${d}d ${pad(h)}:${pad(m)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
-}
-
-function safeHref(url: string | null): string | null {
-    if (!url) return null;
-    try {
-        const u = new URL(url);
-        return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
-    } catch {
-        return null;
-    }
 }
 
 // --- component ---------------------------------------------------------------
@@ -242,13 +206,17 @@ export default function AdventCalendar({
     };
 
     const onDoor = (door: Door) => {
+        if (isAdmin) {
+            setPasscode("");
+            setPasscodeError(null);
+            return setModal(adminModalFor(door));
+        }
         if (contentOf(door) !== undefined) return openDoor(door.day);
         if (door.state === "passcode") {
             setPasscode("");
             setPasscodeError(null);
             return setModal({ kind: "passcode", day: door.day });
         }
-        if (isAdmin) return setModal({ kind: "locked", day: door.day });
         shake(door.day);
     };
 
@@ -257,17 +225,21 @@ export default function AdventCalendar({
         if (!modal || !passcode.trim()) return;
         const day = modal.day;
         startTransition(async () => {
-            const result = await unlockWithPasscode(day, passcode);
-            if (result.ok && isAdmin) {
-                // The server checked the code without recording it: show the
-                // content as a test and leave the door closed.
-                setModal({ kind: "content", day, test: true });
-            } else if (result.ok) {
-                setUnlocked((u) => ({ ...u, [day]: result.content }));
-                setModal(null);
-                later(() => openDoor(day), 200);
-            } else {
-                setPasscodeError(result.reason === "tooMany" ? labels.tooMany : labels.wrong);
+            try {
+                const result = await unlockWithPasscode(day, passcode);
+                if (result.ok && isAdmin) {
+                    // The server checked the code without recording it: show the
+                    // content as a test and leave the door closed.
+                    setModal({ kind: "content", day, test: true });
+                } else if (result.ok) {
+                    setUnlocked((u) => ({ ...u, [day]: result.content }));
+                    setModal(null);
+                    later(() => openDoor(day), 200);
+                } else {
+                    setPasscodeError(result.reason === "tooMany" ? labels.tooMany : labels.wrong);
+                }
+            } catch {
+                setPasscodeError(labels.unlockFailed);
             }
         });
     };
@@ -275,14 +247,17 @@ export default function AdventCalendar({
     const showTest = (day: number) => setModal({ kind: "content", day, test: true });
 
     const modalDoor = modal ? doors[modal.day - 1] : null;
-    const modalContent = modalDoor ? (modal?.test ? modalDoor.test : contentOf(modalDoor)) : null;
+    const modalContent = modalDoor
+        ? modal?.test && modalDoor.state !== "open"
+            ? modalDoor.test
+            : contentOf(modalDoor)
+        : null;
     const testBanner = (
         <p className={styles.testBanner}>
             <FlaskConical size={14} aria-hidden />
             {labels.adminTest}
         </p>
     );
-    const href = safeHref(modalContent?.linkUrl ?? null);
 
     return (
         <>
@@ -386,47 +361,14 @@ export default function AdventCalendar({
                 }}
             >
                 {modal?.kind === "content" && modalDoor && (
-                    <article
-                        className={styles.card}
-                        key={`c${modalDoor.day}${modal.test ? "t" : ""}`}
-                    >
-                        {modal.test && testBanner}
-                        <div className={styles.sparkles} aria-hidden>
-                            {Array.from({ length: 24 }, (_, i) => (
-                                <span key={i} style={{ "--i": i } as CSSProperties} />
-                            ))}
-                        </div>
-                        <p className={styles.cardDay}>{labels.door[modalDoor.day]}</p>
-                        {modalContent?.imageUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={modalContent.imageUrl} alt="" className={styles.cardImg} />
-                        )}
-                        <h2 className={styles.cardTitle}>
-                            {modalContent ? modalContent.title : labels.empty}
-                        </h2>
-                        {modalContent?.body && (
-                            <p className={styles.cardBody}>{modalContent.body}</p>
-                        )}
-                        {href && (
-                            <a
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={styles.cardLink}
-                            >
-                                {modalContent?.linkLabel || href.replace(/^https?:\/\//, "")}
-                            </a>
-                        )}
-                        <div className={styles.cardActions}>
-                            <button
-                                type="button"
-                                className={styles.close}
-                                onClick={() => setModal(null)}
-                            >
-                                {labels.close}
-                            </button>
-                        </div>
-                    </article>
+                    <AdventContentCard
+                        content={modalContent}
+                        dayLabel={labels.door[modalDoor.day]}
+                        empty={labels.empty}
+                        close={labels.close}
+                        banner={isAdmin ? testBanner : undefined}
+                        onClose={() => setModal(null)}
+                    />
                 )}
 
                 {modal?.kind === "passcode" && modalDoor && (

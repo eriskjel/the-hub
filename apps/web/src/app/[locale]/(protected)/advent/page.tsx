@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Playfair_Display } from "next/font/google";
+import { adventDisplay } from "@/lib/advent/font";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/routing";
 import {
     adventToday,
@@ -20,13 +20,6 @@ import Snowfall from "./Snowfall";
 import styles from "./advent.module.css";
 
 export const dynamic = "force-dynamic";
-
-const display = Playfair_Display({
-    subsets: ["latin"],
-    weight: ["400", "700", "900"],
-    style: ["normal", "italic"],
-    variable: "--font-advent",
-});
 
 export const metadata: Metadata = {
     title: "Julekalender",
@@ -80,13 +73,14 @@ export default async function AdventPage({
         unlock: t("unlock"),
         wrong: t("wrong"),
         tooMany: t("tooMany"),
+        unlockFailed: t("unlockFailed"),
         adminForced: t("adminForced"),
         adminTest: t("adminTest"),
         adminShowContent: t("adminShowContent"),
     };
 
     return (
-        <div className={`${display.variable} ${styles.page}`}>
+        <div className={`${adventDisplay.variable} ${styles.page}`}>
             <Snowfall />
             <main className={styles.main}>
                 {isAdmin && (
@@ -111,10 +105,11 @@ export default async function AdventPage({
                 </header>
 
                 <AdventCalendar
-                    storageKey={`advent-opened-${year}`}
+                    key={`${year}-${preview}-${testDay ?? "calendar"}`}
+                    storageKey={`advent-opened-${year}-${viewer.user.id}`}
                     doors={doors}
                     today={openThrough}
-                    isAdmin={isAdmin && !preview}
+                    isAdmin={isAdmin}
                     testDay={testDay}
                     labels={labels}
                 />

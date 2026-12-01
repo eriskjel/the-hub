@@ -570,7 +570,7 @@
         },
         "advent": {
             "title": "Advent calendar {year}",
-            "description": "{filled} of {total} doors have content. Editing and testing here never opens a door for her; only the buttons under “Her door” do, and they ask first.",
+            "description": "{filled} of {total} doors have content. Test without changing her calendar. Save publishes content and lock settings; “Her door” controls access.",
             "seeCalendar": "See the calendar",
             "emptyDoor": "(empty)",
             "opensOn": "{day} Dec",
@@ -612,7 +612,9 @@
                 "saved": "Saved",
                 "saveFailed": "Couldn't save. Try again.",
                 "test": "Test this door",
-                "unsaved": "Unsaved changes: the test shows the saved version.",
+                "unsaved": "Unsaved changes. Test uses these fields without saving.",
+                "draftTest": "Draft test — the calendar date is skipped. Nothing is saved or opened for her.",
+                "skipTimer": "Skip timer",
                 "errors": {
                     "tooLong": "Too long.",
                     "invalidUrl": "Use a full http(s) link.",
@@ -622,7 +624,7 @@
             },
             "her": {
                 "heading": "Her door",
-                "intro": "What she sees, and the only buttons that change it.",
+                "intro": "Her current access, with controls to open the door or reset her passcode state.",
                 "forced": "Opened early by you",
                 "tries": "Passcode tries",
                 "openedWithPasscode": "Opened with passcode",
@@ -801,6 +803,7 @@
         "adminSeeAsHer": "See as her",
         "adminForced": "Opened for her",
         "adminEdit": "Edit doors",
+        "unlockFailed": "Couldn't check the passcode. Try again.",
         "adminTest": "Test – her calendar doesn't change",
         "adminShowContent": "Show content"
     }

@@ -67,6 +67,7 @@ describe("Oslo datetime-local conversion", () => {
 
     it("rejects values that aren't real times", () => {
         expect(osloLocalToIso("")).toBeNull();
+        expect(osloLocalToIso("2026-03-29T02:30")).toBeNull();
         expect(osloLocalToIso("2026-02-30T10:00")).toBeNull();
         expect(osloLocalToIso("2026-12-13 18:00")).toBeNull();
     });

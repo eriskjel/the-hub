@@ -1,13 +1,16 @@
 /* Advent calendar: its own wintry look, independent of the site theme. */
 
-.page {
+.page,
+.dialog {
     --gold: #e9c46a;
     --gold-deep: #b8892b;
     --cream: #f5ead1;
     --ink: #2a1a12;
     --red: #8c1c1c;
     --green: #1d4a34;
+}
 
+.page {
     position: relative;
     min-height: 100dvh;
     overflow: hidden;
@@ -51,11 +54,13 @@
 }
 
 .title {
-    font-family: var(--font-advent), Georgia, serif;
+    font-family: var(--font-advent, Georgia), Georgia, serif;
     font-style: italic;
     font-weight: 900;
     font-size: clamp(2.6rem, 10vw, 5.25rem);
-    line-height: 1.05;
+    line-height: 1.2;
+    /* Keep italic overhangs and the J descender inside the gradient paint area. */
+    padding: 0.08em 0.12em 0.2em;
     margin: 6px 0 4px;
     background: linear-gradient(180deg, #fff3cf 0%, var(--gold) 55%, var(--gold-deep) 100%);
     -webkit-background-clip: text;
@@ -65,7 +70,7 @@
 }
 
 .greeting {
-    font-family: var(--font-advent), Georgia, serif;
+    font-family: var(--font-advent, Georgia), Georgia, serif;
     font-style: italic;
     font-size: clamp(1.05rem, 3.6vw, 1.35rem);
     color: var(--cream);
@@ -224,7 +229,7 @@
 }
 
 .number {
-    font-family: var(--font-advent), Georgia, serif;
+    font-family: var(--font-advent, Georgia), Georgia, serif;
     font-weight: 700;
     font-size: clamp(1.5rem, 6vw, 2.3rem);
     line-height: 1;
@@ -315,7 +320,7 @@
     top: 5px;
     left: 8px;
     z-index: 1;
-    font-family: var(--font-advent), Georgia, serif;
+    font-family: var(--font-advent, Georgia), Georgia, serif;
     font-weight: 700;
     font-size: clamp(0.95rem, 3.4vw, 1.25rem);
     line-height: 1.1;
@@ -547,7 +552,7 @@
 }
 
 .cardTitle {
-    font-family: var(--font-advent), Georgia, serif;
+    font-family: var(--font-advent, Georgia), Georgia, serif;
     font-weight: 700;
     font-size: clamp(1.5rem, 6vw, 2rem);
     line-height: 1.15;

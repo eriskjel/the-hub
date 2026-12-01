@@ -570,7 +570,7 @@
         },
         "advent": {
             "title": "Julekalender {year}",
-            "description": "{filled} av {total} luker har innhold. Redigering og testing her åpner aldri en luke for henne. Bare knappene under «Luka hennes» gjør det, og de spør først.",
+            "description": "{filled} av {total} luker har innhold. Test uten å endre kalenderen hennes. Lagre publiserer innhold og låseinnstillinger; «Hennes luke» styrer tilgangen.",
             "seeCalendar": "Se kalenderen",
             "emptyDoor": "(tom)",
             "opensOn": "{day}. des",
@@ -612,7 +612,9 @@
                 "saved": "Lagret",
                 "saveFailed": "Kunne ikke lagre. Prøv igjen.",
                 "test": "Test denne luka",
-                "unsaved": "Ulagrede endringer: testen viser det som er lagret.",
+                "unsaved": "Ulagrede endringer. Test bruker disse feltene uten å lagre.",
+                "draftTest": "Test av utkast — kalenderdatoen hoppes over. Ingenting lagres eller åpnes for henne.",
+                "skipTimer": "Hopp over nedtellingen",
                 "errors": {
                     "tooLong": "For langt.",
                     "invalidUrl": "Bruk en hel http(s)-lenke.",
@@ -622,7 +624,7 @@
             },
             "her": {
                 "heading": "Luka hennes",
-                "intro": "Det hun ser, og de eneste knappene som endrer det.",
+                "intro": "Tilgangen hennes nå, med knapper for å åpne luka eller nullstille passordstatusen.",
                 "forced": "Åpnet tidlig av deg",
                 "tries": "Passordforsøk",
                 "openedWithPasscode": "Åpnet med passord",
@@ -801,6 +803,7 @@
         "adminSeeAsHer": "Se som henne",
         "adminForced": "Åpnet for henne",
         "adminEdit": "Rediger luker",
+        "unlockFailed": "Kunne ikke sjekke koden. Prøv igjen.",
         "adminTest": "Test – kalenderen hennes endres ikke",
         "adminShowContent": "Vis innhold"
     }

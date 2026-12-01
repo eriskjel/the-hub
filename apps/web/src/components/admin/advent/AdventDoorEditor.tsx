@@ -1,9 +1,16 @@
 "use client";
 
-import { useId, useRef, useState, useTransition, type FormEvent, type ReactElement } from "react";
-import Link from "next/link";
+import {
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    useTransition,
+    type FormEvent,
+    type ReactElement,
+} from "react";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Eye, EyeOff, FlaskConical, ImagePlus, TriangleAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +18,8 @@ import { ErrorText, FieldRow, FieldText, Help, Label } from "@/components/ui/Fie
 import { createClient } from "@/utils/supabase/client";
 import type { AdminDoor, DoorField, DoorFieldError, DoorInput } from "@/lib/advent/admin.server";
 import { prepareAdventImageUpload, saveAdventDoor } from "@/lib/advent/admin.actions";
-import { isoToOsloLocal } from "@/lib/advent/dates";
+import AdventDraftPreview from "./AdventDraftPreview";
+import { isoToOsloLocal, osloLocalToIso } from "@/lib/advent/dates";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
@@ -31,21 +39,28 @@ function initialInput(door: AdminDoor): DoorInput {
     };
 }
 
-/** The door's content. Saving changes content only, never whether it's open for her. */
+/** Edit content and lock settings without recording an opening or a passcode attempt. */
 export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactElement {
     const t = useTranslations("admin.advent.editor");
-    const locale = useLocale();
     const router = useRouter();
     const ids = useId();
     const fileRef = useRef<HTMLInputElement>(null);
 
-    const [saved] = useState(() => initialInput(door));
+    const [saved, setSaved] = useState(() => initialInput(door));
     const [input, setInput] = useState(saved);
     const [preview, setPreview] = useState(door.imageUrl);
+    const [testing, setTesting] = useState(false);
     const [showPasscode, setShowPasscode] = useState(false);
     const [errors, setErrors] = useState<Partial<Record<DoorField, DoorFieldError>>>({});
     const [uploading, setUploading] = useState(false);
     const [pending, startTransition] = useTransition();
+
+    useEffect(
+        () => () => {
+            if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
+        },
+        [preview]
+    );
 
     const dirty = (Object.keys(saved) as (keyof DoorInput)[]).some((k) => saved[k] !== input[k]);
     const set = (field: keyof DoorInput) => (value: string | null) => {
@@ -81,6 +96,7 @@ export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactEl
             try {
                 const result = await saveAdventDoor(door.day, input);
                 if (result.ok) {
+                    setSaved(input);
                     toast.success(t("saved"));
                     router.refresh();
                 } else if (result.errors) {
@@ -95,162 +111,187 @@ export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactEl
     };
 
     return (
-        <form
-            onSubmit={submit}
-            className="border-border bg-surface space-y-5 rounded-2xl border p-6"
-            aria-busy={pending}
-        >
-            <h2 className="font-semibold">{t("heading")}</h2>
+        <>
+            <form
+                onSubmit={submit}
+                className="border-border bg-surface space-y-5 rounded-2xl border p-6"
+                aria-busy={pending || uploading}
+            >
+                <h2 className="font-semibold">{t("heading")}</h2>
 
-            {door.herState === "open" && (
-                <p className="flex items-start gap-2 rounded-lg bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-200">
-                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                    {t("liveWarning")}
-                </p>
-            )}
+                {door.herState === "open" && (
+                    <p className="flex items-start gap-2 rounded-lg bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-200">
+                        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        {t("liveWarning")}
+                    </p>
+                )}
 
-            <FieldText
-                label={t("title")}
-                value={input.title}
-                onChange={(e) => set("title")(e.target.value)}
-                error={fieldError("title")}
-                maxLength={200}
-            />
-
-            <FieldRow>
-                <Label htmlFor={`${ids}-body`}>{t("body")}</Label>
-                <textarea
-                    id={`${ids}-body`}
-                    value={input.body}
-                    onChange={(e) => set("body")(e.target.value)}
-                    rows={6}
-                    className={inputClass}
-                    aria-invalid={errors.body ? true : undefined}
+                <FieldText
+                    label={t("title")}
+                    value={input.title}
+                    onChange={(e) => set("title")(e.target.value)}
+                    error={fieldError("title")}
+                    maxLength={200}
                 />
-                <ErrorText>{fieldError("body")}</ErrorText>
-            </FieldRow>
 
-            <FieldRow>
-                <Label>{t("image")}</Label>
-                {preview && input.imagePath ? (
-                    <div className="relative inline-block">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={preview}
-                            alt=""
-                            className="border-border max-h-48 rounded-lg border object-cover"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => set("imagePath")(null)}
-                            aria-label={t("removeImage")}
-                            className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
-                        >
-                            <X className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                    </div>
-                ) : input.imagePath ? (
-                    <p className="text-muted text-sm">{input.imagePath}</p>
-                ) : null}
-                <div>
-                    <input
-                        ref={fileRef}
-                        type="file"
-                        accept={IMAGE_ACCEPT}
-                        className="sr-only"
-                        id={`${ids}-file`}
-                        onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) void upload(file);
-                        }}
+                <FieldRow>
+                    <Label htmlFor={`${ids}-body`}>{t("body")}</Label>
+                    <textarea
+                        id={`${ids}-body`}
+                        value={input.body}
+                        onChange={(e) => set("body")(e.target.value)}
+                        rows={6}
+                        maxLength={10000}
+                        className={inputClass}
+                        aria-invalid={errors.body ? true : undefined}
                     />
+                    <ErrorText>{fieldError("body")}</ErrorText>
+                </FieldRow>
+
+                <FieldRow>
+                    <Label>{t("image")}</Label>
+                    {preview && input.imagePath ? (
+                        <div className="relative inline-block">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={preview}
+                                alt=""
+                                className="border-border max-h-48 rounded-lg border object-cover"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => set("imagePath")(null)}
+                                aria-label={t("removeImage")}
+                                className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+                            >
+                                <X className="h-3.5 w-3.5" aria-hidden />
+                            </button>
+                        </div>
+                    ) : input.imagePath ? (
+                        <p className="text-muted text-sm">{input.imagePath}</p>
+                    ) : null}
+                    <div>
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept={IMAGE_ACCEPT}
+                            className="sr-only"
+                            id={`${ids}-file`}
+                            onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) void upload(file);
+                            }}
+                        />
+                        <Button
+                            type="button"
+                            disabled={uploading || pending}
+                            onClick={() => fileRef.current?.click()}
+                        >
+                            <ImagePlus className="h-3.5 w-3.5" aria-hidden />
+                            {uploading
+                                ? t("uploading")
+                                : input.imagePath
+                                  ? t("replaceImage")
+                                  : t("uploadImage")}
+                        </Button>
+                    </div>
+                    <ErrorText>{fieldError("image")}</ErrorText>
+                </FieldRow>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <FieldText
+                        label={t("linkLabel")}
+                        value={input.linkLabel}
+                        onChange={(e) => set("linkLabel")(e.target.value)}
+                        error={fieldError("linkLabel")}
+                        placeholder={t("linkLabelPlaceholder")}
+                        maxLength={80}
+                    />
+                    <FieldText
+                        label={t("linkUrl")}
+                        type="url"
+                        maxLength={2000}
+                        value={input.linkUrl}
+                        onChange={(e) => set("linkUrl")(e.target.value)}
+                        error={fieldError("linkUrl")}
+                        placeholder="https://"
+                    />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <FieldText
+                        label={t("unlockAt")}
+                        type="datetime-local"
+                        value={input.unlockAt}
+                        onChange={(e) => set("unlockAt")(e.target.value)}
+                        error={fieldError("unlockAt")}
+                        help={t("unlockAtHelp")}
+                    />
+                    <FieldRow>
+                        <Label htmlFor={`${ids}-passcode`}>{t("passcode")}</Label>
+                        <div className="relative">
+                            <input
+                                id={`${ids}-passcode`}
+                                type={showPasscode ? "text" : "password"}
+                                value={input.passcode}
+                                onChange={(e) => set("passcode")(e.target.value)}
+                                autoComplete="off"
+                                maxLength={200}
+                                className={`${inputClass} pr-10`}
+                                aria-invalid={errors.passcode ? true : undefined}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPasscode((s) => !s)}
+                                aria-label={showPasscode ? t("hidePasscode") : t("showPasscode")}
+                                className="text-muted hover:text-foreground absolute inset-y-0 right-0 px-3"
+                            >
+                                {showPasscode ? (
+                                    <EyeOff className="h-4 w-4" aria-hidden />
+                                ) : (
+                                    <Eye className="h-4 w-4" aria-hidden />
+                                )}
+                            </button>
+                        </div>
+                        <ErrorText>{fieldError("passcode")}</ErrorText>
+                        <Help>{t("passcodeHelp")}</Help>
+                    </FieldRow>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={pending || uploading || !dirty}
+                    >
+                        {pending ? t("saving") : t("save")}
+                    </Button>
                     <Button
                         type="button"
-                        disabled={uploading}
-                        onClick={() => fileRef.current?.click()}
+                        disabled={pending || uploading}
+                        onClick={(event) => {
+                            if (!event.currentTarget.form?.reportValidity()) return;
+                            if (input.unlockAt && !osloLocalToIso(input.unlockAt)) {
+                                setErrors({ unlockAt: "invalidTime" });
+                                return;
+                            }
+                            setTesting(true);
+                        }}
                     >
-                        <ImagePlus className="h-3.5 w-3.5" aria-hidden />
-                        {uploading
-                            ? t("uploading")
-                            : input.imagePath
-                              ? t("replaceImage")
-                              : t("uploadImage")}
+                        <FlaskConical className="h-3.5 w-3.5" aria-hidden />
+                        {t("test")}
                     </Button>
+                    {dirty && <span className="text-muted text-xs">{t("unsaved")}</span>}
                 </div>
-                <ErrorText>{fieldError("image")}</ErrorText>
-            </FieldRow>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-                <FieldText
-                    label={t("linkLabel")}
-                    value={input.linkLabel}
-                    onChange={(e) => set("linkLabel")(e.target.value)}
-                    error={fieldError("linkLabel")}
-                    placeholder={t("linkLabelPlaceholder")}
-                    maxLength={80}
+            </form>
+            {testing && (
+                <AdventDraftPreview
+                    day={door.day}
+                    input={input}
+                    imageUrl={preview}
+                    onClose={() => setTesting(false)}
                 />
-                <FieldText
-                    label={t("linkUrl")}
-                    type="url"
-                    value={input.linkUrl}
-                    onChange={(e) => set("linkUrl")(e.target.value)}
-                    error={fieldError("linkUrl")}
-                    placeholder="https://"
-                />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-                <FieldText
-                    label={t("unlockAt")}
-                    type="datetime-local"
-                    value={input.unlockAt}
-                    onChange={(e) => set("unlockAt")(e.target.value)}
-                    error={fieldError("unlockAt")}
-                    help={t("unlockAtHelp")}
-                />
-                <FieldRow>
-                    <Label htmlFor={`${ids}-passcode`}>{t("passcode")}</Label>
-                    <div className="relative">
-                        <input
-                            id={`${ids}-passcode`}
-                            type={showPasscode ? "text" : "password"}
-                            value={input.passcode}
-                            onChange={(e) => set("passcode")(e.target.value)}
-                            autoComplete="off"
-                            className={`${inputClass} pr-10`}
-                            aria-invalid={errors.passcode ? true : undefined}
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setShowPasscode((s) => !s)}
-                            aria-label={showPasscode ? t("hidePasscode") : t("showPasscode")}
-                            className="text-muted hover:text-foreground absolute inset-y-0 right-0 px-3"
-                        >
-                            {showPasscode ? (
-                                <EyeOff className="h-4 w-4" aria-hidden />
-                            ) : (
-                                <Eye className="h-4 w-4" aria-hidden />
-                            )}
-                        </button>
-                    </div>
-                    <ErrorText>{fieldError("passcode")}</ErrorText>
-                    <Help>{t("passcodeHelp")}</Help>
-                </FieldRow>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-                <Button type="submit" variant="primary" disabled={pending || uploading || !dirty}>
-                    {pending ? t("saving") : t("save")}
-                </Button>
-                <Link
-                    href={`/${locale}/advent?test=${door.day}`}
-                    className="text-muted hover:bg-surface-light hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium"
-                >
-                    <FlaskConical className="h-3.5 w-3.5" aria-hidden />
-                    {t("test")}
-                </Link>
-                {dirty && <span className="text-muted text-xs">{t("unsaved")}</span>}
-            </div>
-        </form>
+            )}
+        </>
     );
 }

@@ -55,7 +55,9 @@ what she sees for each one. **Edit** a door to set:
 - Not before: optional Oslo time. The door shows a live countdown until then.
 - Passcode: optional. She needs this code (case-insensitive). Use a word, not a short PIN; she gets 25 tries.
 
-Saving writes content only. It never changes whether the door is open for her.
+Saving publishes content and lock settings. It never records an opening, consumes
+a passcode attempt or changes the manual override. Changing a timer or passcode
+can affect whether she can open the door.
 If she can already open the door, the editor warns you that saving changes what
 she sees right away. A door with no content opens to "This door is empty … for
 now", so you can fill it in later. Changes appear on her next page refresh,
@@ -76,11 +78,16 @@ Testing never opens a door for her:
 - On `/no/advent`, tapping any door as admin is a **test**. Locked and timed doors
   show their content when you ask, and passcode doors check the code without
   recording anything. Every test shows a banner saying her calendar doesn't change.
-- **Test** on the admin page opens the calendar with that door's test already showing (`?test=13`).
+- **Test this door** in the editor previews the current form without saving or leaving
+  the page. It skips the calendar date, lets you rehearse the timer and passcode,
+  and leaves her attempts and opened state untouched. Close it to keep editing;
+  only **Save** publishes the changes. Images upload when selected, but aren't
+  attached to her door until Save.
+- **Test** in the overview opens the saved calendar door (`?test=13`).
 - **Preview all** (`?preview=1`) shows every door's content at once.
 
-The only buttons that change her calendar are under **Her door** on a door's admin
-page, and each one asks first:
+Manual access controls are under **Her door** on a door's admin page, and each
+one asks first:
 
 - **Open for her now** (`force_open`): skips the date, timer and passcode. **Close again** undoes it.
 - **Reset tries**: gives her all 25 passcode tries back.

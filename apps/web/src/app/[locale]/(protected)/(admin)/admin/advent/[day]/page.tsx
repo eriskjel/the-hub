@@ -7,6 +7,7 @@ import AdventDoorEditor from "@/components/admin/advent/AdventDoorEditor";
 import HerDoorPanel from "@/components/admin/advent/HerDoorPanel";
 import { loadAdminDoor } from "@/lib/advent/admin.server";
 import { adventToday, adventYear } from "@/lib/advent/calendar.server";
+import { adventDisplay } from "@/lib/advent/font";
 import { unlockedThrough } from "@/lib/advent/dates";
 
 export const dynamic = "force-dynamic";
@@ -40,20 +41,10 @@ export default async function AdminAdventDoorPage({
                 </Link>
             }
         >
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                {/* Key by what's stored, so a save or a change elsewhere resets the form. */}
-                <AdventDoorEditor
-                    key={JSON.stringify([
-                        door.title,
-                        door.body,
-                        door.imagePath,
-                        door.linkUrl,
-                        door.linkLabel,
-                        door.unlockAt,
-                        door.passcode,
-                    ])}
-                    door={door}
-                />
+            <div
+                className={`${adventDisplay.variable} grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}
+            >
+                <AdventDoorEditor key={`${year}-${door.day}`} door={door} />
                 <HerDoorPanel door={door} />
             </div>
         </AdminPage>
