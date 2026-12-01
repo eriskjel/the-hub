@@ -1,0 +1,669 @@
+/* Advent calendar: its own wintry look, independent of the site theme. */
+
+.page {
+    --gold: #e9c46a;
+    --gold-deep: #b8892b;
+    --cream: #f5ead1;
+    --ink: #2a1a12;
+    --red: #8c1c1c;
+    --green: #1d4a34;
+
+    position: relative;
+    min-height: 100dvh;
+    overflow: hidden;
+    color: var(--cream);
+    background:
+        radial-gradient(120% 60% at 50% -10%, #2a5a43 0%, transparent 60%),
+        radial-gradient(80% 50% at 100% 100%, #3a0f12 0%, transparent 60%),
+        linear-gradient(180deg, #0c1d16 0%, #07120d 60%, #050b08 100%);
+}
+
+.snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.main {
+    position: relative;
+    z-index: 1;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+}
+
+/* --- header --------------------------------------------------------------- */
+
+.header {
+    text-align: center;
+    margin: 28px 0 32px;
+}
+
+.year {
+    font-size: 0.75rem;
+    letter-spacing: 0.5em;
+    text-indent: 0.5em;
+    color: var(--gold);
+    opacity: 0.85;
+}
+
+.title {
+    font-family: var(--font-advent), Georgia, serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: clamp(2.6rem, 10vw, 5.25rem);
+    line-height: 1.05;
+    margin: 6px 0 4px;
+    background: linear-gradient(180deg, #fff3cf 0%, var(--gold) 55%, var(--gold-deep) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 18px rgba(233, 196, 106, 0.25));
+}
+
+.greeting {
+    font-family: var(--font-advent), Georgia, serif;
+    font-style: italic;
+    font-size: clamp(1.05rem, 3.6vw, 1.35rem);
+    color: var(--cream);
+    opacity: 0.9;
+}
+
+.countdown {
+    margin-top: 14px;
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    color: var(--gold);
+    border: 1px solid rgba(233, 196, 106, 0.35);
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.adminBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.78rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px dashed rgba(233, 196, 106, 0.4);
+    color: rgba(245, 234, 209, 0.85);
+}
+
+.adminBar a {
+    color: var(--gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* --- grid ----------------------------------------------------------------- */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: clamp(76px, 22vw, 124px);
+    grid-auto-flow: dense;
+    gap: 10px;
+}
+
+@media (min-width: 640px) {
+    .grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+.big {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+.wide {
+    grid-column: span 2;
+}
+.tall {
+    grid-row: span 2;
+}
+
+/* --- a door --------------------------------------------------------------- */
+
+.door {
+    position: relative;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    perspective: 900px;
+    border-radius: 10px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.door:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+}
+
+.inside {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 40%, #3b1414 0%, #170707 80%);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
+}
+
+.insideImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.insideStar {
+    color: var(--gold);
+    font-size: 1.6rem;
+    text-shadow: 0 0 14px rgba(233, 196, 106, 0.8);
+}
+
+.leaf {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    transform-origin: left center;
+    transition:
+        transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 0.3s ease,
+        filter 0.3s ease;
+    box-shadow:
+        inset 0 0 0 1px rgba(233, 196, 106, 0.45),
+        0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* Dashed inner frame, like a perforated paper door */
+.leaf::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 6px;
+    border: 1px dashed currentColor;
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.cream .leaf {
+    color: var(--red);
+    background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.6), transparent 60%),
+        linear-gradient(160deg, #fbf3df 0%, var(--cream) 55%, #e6d4ad 100%);
+}
+
+.red .leaf {
+    color: var(--gold);
+    background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.14), transparent 60%),
+        linear-gradient(160deg, #a52525 0%, var(--red) 55%, #5e1010 100%);
+}
+
+.green .leaf {
+    color: var(--gold);
+    background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.12), transparent 60%),
+        linear-gradient(160deg, #27603f 0%, var(--green) 55%, #102a1d 100%);
+}
+
+.number {
+    font-family: var(--font-advent), Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(1.5rem, 6vw, 2.3rem);
+    line-height: 1;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.big .number {
+    font-size: clamp(2.6rem, 11vw, 4.2rem);
+}
+
+.locked .leaf {
+    filter: saturate(0.7) brightness(0.78);
+}
+
+.unlocked:hover .leaf {
+    transform: rotateY(-10deg);
+    box-shadow:
+        inset 0 0 0 1px rgba(233, 196, 106, 0.7),
+        8px 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * Opened doors: the leaf is gone and the compartment behind it shows,
+ * a dark niche with the photo or a star, the number in gold and a check.
+ * Right after opening, the leaf swings out, lingers, then fades away.
+ */
+.open .leaf {
+    opacity: 0;
+    pointer-events: none;
+    transform: rotateY(-108deg);
+    transition: none;
+}
+
+.opening .leaf {
+    animation: swingAway 2.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes swingAway {
+    0% {
+        transform: rotateY(0);
+        opacity: 1;
+    }
+    27% {
+        transform: rotateY(-108deg);
+        opacity: 1;
+    }
+    75% {
+        transform: rotateY(-108deg);
+        opacity: 1;
+    }
+    100% {
+        transform: rotateY(-108deg);
+        opacity: 0;
+    }
+}
+
+.open .inside {
+    box-shadow:
+        inset 0 0 0 1px rgba(233, 196, 106, 0.55),
+        inset 0 0 22px rgba(0, 0, 0, 0.85);
+    transition: box-shadow 0.25s ease;
+}
+
+/* Shade the corners so the number and check stay readable on photos */
+.open .inside::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.5) 0%,
+        transparent 38%,
+        transparent 72%,
+        rgba(0, 0, 0, 0.3) 100%
+    );
+}
+
+.open:hover .inside {
+    box-shadow:
+        inset 0 0 0 1px rgba(233, 196, 106, 0.9),
+        inset 0 0 22px rgba(0, 0, 0, 0.6),
+        0 0 18px rgba(233, 196, 106, 0.25);
+}
+
+.openedNumber {
+    position: absolute;
+    top: 5px;
+    left: 8px;
+    z-index: 1;
+    font-family: var(--font-advent), Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(0.95rem, 3.4vw, 1.25rem);
+    line-height: 1.1;
+    color: var(--gold);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+.big .openedNumber {
+    font-size: clamp(1.3rem, 5vw, 1.8rem);
+}
+
+.openedCheck {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: var(--ink);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.today .leaf {
+    animation: glow 2.4s ease-in-out infinite;
+}
+
+@keyframes glow {
+    0%,
+    100% {
+        box-shadow:
+            inset 0 0 0 1px rgba(233, 196, 106, 0.6),
+            0 0 0 0 rgba(233, 196, 106, 0.55),
+            0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    50% {
+        box-shadow:
+            inset 0 0 0 1px rgba(233, 196, 106, 0.9),
+            0 0 0 6px rgba(233, 196, 106, 0),
+            0 0 28px 4px rgba(233, 196, 106, 0.45);
+    }
+}
+
+.ribbon {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+.badge {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    opacity: 0.75;
+    display: flex;
+}
+
+.timer {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff3cf;
+}
+
+.forced {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    font-size: 0.55rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff3cf;
+}
+
+.hint {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    width: max-content;
+    max-width: 160px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    text-align: center;
+    background: rgba(10, 20, 15, 0.92);
+    color: var(--cream);
+    border: 1px solid rgba(233, 196, 106, 0.4);
+    animation: fadeIn 0.2s ease-out;
+}
+
+.shake {
+    z-index: 3;
+}
+
+.shake .leaf {
+    animation: wiggle 0.5s ease-in-out;
+}
+
+@keyframes wiggle {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+    20% {
+        transform: rotate(-3deg);
+    }
+    40% {
+        transform: rotate(3deg);
+    }
+    60% {
+        transform: rotate(-2deg);
+    }
+    80% {
+        transform: rotate(1deg);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+}
+
+/* --- the opened door's card ----------------------------------------------- */
+
+.dialog {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: min(92vw, 460px);
+    width: 100%;
+    margin: auto;
+    overflow: visible;
+}
+
+.dialog::backdrop {
+    background: rgba(4, 10, 7, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.card {
+    position: relative;
+    max-height: 88dvh;
+    overflow: auto;
+    padding: 28px 24px 22px;
+    border-radius: 18px;
+    text-align: center;
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.7), transparent 50%),
+        linear-gradient(170deg, #fdf7e8 0%, var(--cream) 60%, #ead9b3 100%);
+    box-shadow:
+        inset 0 0 0 1px rgba(184, 137, 43, 0.5),
+        inset 0 0 0 6px var(--cream),
+        inset 0 0 0 7px rgba(184, 137, 43, 0.35),
+        0 30px 80px rgba(0, 0, 0, 0.6);
+    animation: pop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: scale(0.85) translateY(12px);
+    }
+}
+
+.cardDay {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--red);
+}
+
+.cardIcon {
+    margin: 14px auto 4px;
+    color: var(--gold-deep);
+}
+
+.cardImg {
+    display: block;
+    width: 100%;
+    max-height: 50dvh;
+    object-fit: cover;
+    border-radius: 12px;
+    margin: 16px 0 4px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.cardTitle {
+    font-family: var(--font-advent), Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    line-height: 1.15;
+    margin: 12px 0 6px;
+    color: var(--red);
+}
+
+.cardBody {
+    white-space: pre-line;
+    line-height: 1.6;
+    font-size: 1rem;
+    color: #3d2b20;
+}
+
+.cardLink {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--green);
+    color: #fff3cf;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.cardActions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.close,
+.ghost {
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border: 1px solid var(--red);
+}
+
+.close {
+    background: var(--red);
+    color: #fff3cf;
+}
+
+.ghost {
+    background: transparent;
+    color: var(--red);
+}
+
+.close:disabled,
+.ghost:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.input {
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(184, 137, 43, 0.6);
+    background: #fffdf6;
+    color: var(--ink);
+    font-size: 1.05rem;
+    text-align: center;
+    letter-spacing: 0.08em;
+}
+
+.input:focus {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+}
+
+.error {
+    min-height: 1.4em;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--red);
+}
+
+/* Gold sparkles bursting out of the card when it opens */
+.sparkles {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.sparkles span {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px;
+    border-radius: 2px;
+    background: var(--gold);
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 15deg));
+    animation: burst 1.1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+
+.sparkles span:nth-child(3n) {
+    background: var(--red);
+}
+.sparkles span:nth-child(4n) {
+    background: #fff3cf;
+    border-radius: 50%;
+}
+
+@keyframes burst {
+    0% {
+        opacity: 1;
+        transform: rotate(calc(var(--i) * 15deg)) translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: rotate(calc(var(--i) * 15deg + 40deg)) translateY(-170px) scale(0.3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaf,
+    .today .leaf,
+    .opening .leaf,
+    .shake .leaf,
+    .card,
+    .sparkles span {
+        animation: none;
+        transition: none;
+    }
+}

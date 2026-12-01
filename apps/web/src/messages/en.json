@@ -6,7 +6,8 @@
         "admin": "Admin",
         "themeLight": "Light mode",
         "themeDark": "Dark mode",
-        "requests": "Requests"
+        "requests": "Requests",
+        "advent": "Advent calendar"
     },
     "login": {
         "title": "Please sign in",
@@ -694,5 +695,29 @@
             "notStarted": "We're still building automatic processing. For now, requests are collected in the queue.",
             "active": "Requests are processed automatically."
         }
+    },
+    "advent": {
+        "title": "Advent calendar",
+        "daysLeft": "{count, plural, =0 {Merry Christmas!} one {# day until Christmas Eve} other {# days until Christmas Eve}}",
+        "notYet": "The doors open on 1 December",
+        "opensIn": "{count, plural, one {Opens tomorrow} other {Opens in # days}}",
+        "empty": "This door is empty … for now.",
+        "close": "Close",
+        "door": "Door {day}",
+        "today": "Today",
+        "timedHint": "Can’t be opened before {time}",
+        "passcodeTitle": "We open this one together",
+        "passcodeHint": "You need a password – and only I can give it to you.",
+        "passcodePlaceholder": "Password",
+        "unlock": "Unlock",
+        "wrong": "Not quite … try again",
+        "tooMany": "Too many tries. Ask me!",
+        "adminViewing": "Admin: you see the calendar the way she does.",
+        "adminPreviewing": "Admin: previewing every door. Nothing is saved.",
+        "adminPreview": "Preview all",
+        "adminSeeAsHer": "See as her",
+        "adminForceOpen": "Open for her now",
+        "adminForceClose": "Close again",
+        "adminForced": "Opened by you"
     }
 }
