@@ -48,6 +48,8 @@ export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactEl
 
     const [saved, setSaved] = useState(() => initialInput(door));
     const [input, setInput] = useState(saved);
+    const [version, setVersion] = useState(door.version);
+    const [conflict, setConflict] = useState(false);
     const [preview, setPreview] = useState(door.imageUrl);
     const [testing, setTesting] = useState(false);
     const [showPasscode, setShowPasscode] = useState(false);
@@ -94,11 +96,20 @@ export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactEl
         e.preventDefault();
         startTransition(async () => {
             try {
-                const result = await saveAdventDoor(door.day, input);
+                const result = await saveAdventDoor(door.day, input, version);
                 if (result.ok) {
-                    setSaved(input);
+                    setVersion(result.version);
+                    setSaved({ ...input, imagePath: result.imagePath });
+                    setInput((latest) =>
+                        latest.imagePath === input.imagePath
+                            ? { ...latest, imagePath: result.imagePath }
+                            : latest
+                    );
+                    setConflict(false);
                     toast.success(t("saved"));
                     router.refresh();
+                } else if ("conflict" in result && result.conflict) {
+                    setConflict(true);
                 } else if (result.errors) {
                     setErrors(result.errors);
                 } else {
@@ -118,6 +129,17 @@ export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactEl
                 aria-busy={pending || uploading}
             >
                 <h2 className="font-semibold">{t("heading")}</h2>
+                {conflict && (
+                    <div
+                        role="alert"
+                        className="space-y-2 rounded-lg bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-200"
+                    >
+                        <p>{t("conflict")}</p>
+                        <Button type="button" onClick={() => window.location.reload()}>
+                            {t("reload")}
+                        </Button>
+                    </div>
+                )}
 
                 {door.herState === "open" && (
                     <p className="flex items-start gap-2 rounded-lg bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-200">
@@ -262,7 +284,7 @@ export default function AdventDoorEditor({ door }: { door: AdminDoor }): ReactEl
                     <Button
                         type="submit"
                         variant="primary"
-                        disabled={pending || uploading || !dirty}
+                        disabled={pending || uploading || !dirty || conflict}
                     >
                         {pending ? t("saving") : t("save")}
                     </Button>

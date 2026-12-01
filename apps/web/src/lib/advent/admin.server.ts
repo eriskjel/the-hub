@@ -1,6 +1,8 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
+import { requireAdmin } from "@/lib/auth/requireAdmin.server";
+import { imagePathFor, maintainAdventImages, publishImage } from "./images.server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
     type Door,
@@ -18,6 +20,7 @@ export type AdminDoor = {
     day: number;
     /** False until the door has a row (an empty door). */
     exists: boolean;
+    version: string;
     title: string;
     body: string;
     imagePath: string | null;
@@ -47,6 +50,7 @@ function toAdminDoor(
     return {
         day,
         exists: !!row,
+        version: contentVersion(row),
         title: row?.title ?? "",
         body: row?.body ?? "",
         imagePath: row?.image_path ?? null,
@@ -75,7 +79,10 @@ export async function loadAdminDoors(opts: {
     year: number;
     openThrough: number;
     now?: Date;
+    locale?: string;
 }): Promise<AdminDoor[]> {
+    await requireAdmin(opts.locale);
+    await maintainAdventImages();
     const now = opts.now ?? new Date();
     const rows = await loadRows(opts.year);
     return Array.from({ length: ADVENT_DOORS }, (_, i) =>
@@ -89,7 +96,9 @@ export async function loadAdminDoor(opts: {
     day: number;
     openThrough: number;
     now?: Date;
+    locale?: string;
 }): Promise<AdminDoor | null> {
+    await requireAdmin(opts.locale);
     if (!isDay(opts.day)) return null;
     const row = (await loadRows(opts.year, opts.day)).get(opts.day);
     const signed = await signImages(row?.image_path ? [row.image_path] : []);
@@ -119,8 +128,9 @@ export type DoorField =
     | "image";
 export type DoorFieldError = "tooLong" | "invalidUrl" | "invalidTime" | "invalidImage";
 export type SaveDoorResult =
-    | { ok: true }
-    | { ok: false; errors: Partial<Record<DoorField, DoorFieldError>> };
+    | { ok: true; version: string; imagePath: string | null }
+    | { ok: false; conflict: true; errors: null }
+    | { ok: false; conflict?: false; errors: Partial<Record<DoorField, DoorFieldError>> };
 
 const LIMITS = { title: 200, body: 10_000, linkUrl: 2_000, linkLabel: 80, passcode: 200 };
 
@@ -131,11 +141,32 @@ const IMAGE_TYPES: Record<string, string> = {
     "image/gif": "gif",
 };
 
-const pad = (day: number) => String(day).padStart(2, "0");
+// Recipient state is deliberately excluded: opening a door never conflicts with editing it.
+const CONTENT_COLUMNS = [
+    "title",
+    "body",
+    "image_path",
+    "link_url",
+    "link_label",
+    "unlock_at",
+    "passcode",
+] as const;
+type StoredContent = Pick<Row, (typeof CONTENT_COLUMNS)[number]>;
 
-/** Images uploaded from the admin page: `2026/13-ab12cd34.jpg`. */
-function isUploadedImagePath(path: string, year: number, day: number): boolean {
-    return new RegExp(`^${year}/${pad(day)}-[0-9a-f]{8}\\.(jpg|png|webp|gif)$`).test(path);
+function contentVersion(row: StoredContent | undefined): string {
+    return createHash("sha256")
+        .update(
+            JSON.stringify(
+                row
+                    ? CONTENT_COLUMNS.map((key) =>
+                          key === "unlock_at" && row[key]
+                              ? new Date(row[key]).toISOString()
+                              : row[key]
+                      )
+                    : null
+            )
+        )
+        .digest("hex");
 }
 
 function isHttpUrl(value: string): boolean {
@@ -156,7 +187,8 @@ const blankToNull = (s: string) => (s.trim() === "" ? null : s.trim());
 export async function saveDoorContent(
     year: number,
     day: number,
-    input: DoorInput
+    input: DoorInput,
+    expectedVersion: string
 ): Promise<SaveDoorResult> {
     if (!isDay(day)) throw new Error("Invalid day");
     const errors: Partial<Record<DoorField, DoorFieldError>> = {};
@@ -178,51 +210,48 @@ export async function saveDoorContent(
     if (passcode && passcode.length > LIMITS.passcode) errors.passcode = "tooLong";
     if (unlockLocal && !unlockAt) errors.unlockAt = "invalidTime";
 
-    const current = (await loadRows(year, day)).get(day);
-    const previousImage = current?.image_path ?? null;
-    const uploads = await listDoorUploads(year, day);
-    // Keep what's stored (it may have been set by hand), or take a fresh upload for
-    // this door that is still in storage. A tab opened before another save may hold
-    // an upload that save already deleted; saving it would point the door at nothing.
-    if (imagePath && imagePath !== previousImage && !uploads.includes(imagePath)) {
-        errors.image = "invalidImage";
-    }
     if (Object.keys(errors).length > 0) return { ok: false, errors };
+    const current = (await loadRows(year, day)).get(day);
+    const conflict = { ok: false, conflict: true, errors: null } as const;
+    if (typeof expectedVersion !== "string" || contentVersion(current) !== expectedVersion)
+        return conflict;
 
+    let savedImage = imagePath;
+    if (imagePath && imagePath !== (current?.image_path ?? null)) {
+        savedImage = await publishImage(year, day, imagePath);
+        if (!savedImage) return { ok: false, errors: { image: "invalidImage" } };
+    }
+    const content: StoredContent = {
+        title,
+        body,
+        image_path: savedImage,
+        link_url: linkUrl,
+        link_label: linkLabel,
+        unlock_at: unlockAt,
+        passcode,
+    };
     const db = createAdminClient();
-    const { error } = await db.from("advent_door").upsert(
-        {
-            year,
-            day,
-            title,
-            body,
-            image_path: imagePath,
-            link_url: linkUrl,
-            link_label: linkLabel,
-            unlock_at: unlockAt,
-            passcode,
-        },
-        { onConflict: "year,day" }
-    );
-    if (error) throw new Error(`Failed to save advent door: ${error.message}`);
-
-    // Tidy up every image this page uploaded for the door that it no longer uses:
-    // the one it replaced, and any picked and then swapped out before saving.
-    // Hand-set paths don't match the upload naming, so they're never touched.
-    const unused = uploads.filter((path) => path !== imagePath);
-    if (unused.length > 0) await db.storage.from(IMAGE_BUCKET).remove(unused);
-    return { ok: true };
-}
-
-/** Paths of the images uploaded from the admin page for one door. */
-async function listDoorUploads(year: number, day: number): Promise<string[]> {
-    const { data, error } = await createAdminClient()
-        .storage.from(IMAGE_BUCKET)
-        .list(String(year), { search: `${pad(day)}-`, limit: 1000 });
-    if (error) throw new Error(`Failed to list advent images: ${error.message}`);
-    return (data ?? [])
-        .map((file) => `${year}/${file.name}`)
-        .filter((path) => isUploadedImagePath(path, year, day));
+    if (current) {
+        // Atomic compare-and-swap, including edits that happened after loadRows().
+        // No migration is needed: compare the content columns against the loaded snapshot.
+        let query = db.from("advent_door").update(content).eq("year", year).eq("day", day);
+        for (const column of CONTENT_COLUMNS) {
+            query =
+                current[column] === null
+                    ? query.is(column, null)
+                    : query.eq(column, current[column]);
+        }
+        const { data, error } = await query.select("day").maybeSingle();
+        if (error) throw new Error(`Failed to save advent door: ${error.message}`);
+        if (!data) return conflict;
+    } else {
+        const { error } = await db.from("advent_door").insert({ year, day, ...content });
+        if (error?.code === "23505") return conflict;
+        if (error) throw new Error(`Failed to save advent door: ${error.message}`);
+    }
+    // Never delete during a save. Even an ambiguous network failure may have committed.
+    // Unreferenced draft/copy objects are reclaimed by deferred GC after the grace period.
+    return { ok: true, version: contentVersion(content), imagePath: savedImage };
 }
 
 /**
@@ -237,7 +266,8 @@ export async function createImageUpload(
 ): Promise<{ path: string; token: string } | null> {
     const ext = IMAGE_TYPES[contentType];
     if (!isDay(day) || !ext) return null;
-    const path = `${year}/${pad(day)}-${randomUUID().replace(/-/g, "").slice(0, 8)}.${ext}`;
+    await maintainAdventImages();
+    const path = imagePathFor(year, day, ext);
     const { data, error } = await createAdminClient()
         .storage.from(IMAGE_BUCKET)
         .createSignedUploadUrl(path);

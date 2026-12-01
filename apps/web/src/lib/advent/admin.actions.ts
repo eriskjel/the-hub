@@ -23,10 +23,11 @@ async function isAdmin(): Promise<boolean> {
 
 export async function saveAdventDoor(
     day: number,
-    input: DoorInput
+    input: DoorInput,
+    expectedVersion: string
 ): Promise<SaveDoorResult | { ok: false; errors: null }> {
     if (!(await isAdmin())) return { ok: false, errors: null };
-    return saveDoorContent(adventYear(), day, input);
+    return saveDoorContent(adventYear(), day, input, expectedVersion);
 }
 
 export async function prepareAdventImageUpload(

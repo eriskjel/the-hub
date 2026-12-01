@@ -611,6 +611,8 @@
                 "saving": "Saving …",
                 "saved": "Saved",
                 "saveFailed": "Couldn't save. Try again.",
+                "conflict": "This door was changed in another tab. Your draft is still here; copy anything you want to keep before reloading the saved version.",
+                "reload": "Discard draft and reload",
                 "test": "Test this door",
                 "unsaved": "Unsaved changes. Test uses these fields without saving.",
                 "draftTest": "Draft test — the calendar date is skipped. Nothing is saved or opened for her.",
@@ -619,7 +621,7 @@
                     "tooLong": "Too long.",
                     "invalidUrl": "Use a full http(s) link.",
                     "invalidTime": "Not a valid time.",
-                    "invalidImage": "Upload the image again."
+                    "invalidImage": "This upload is missing or expired. Upload it again. Unpublished images are kept for seven days."
                 }
             },
             "her": {

@@ -19,6 +19,7 @@ import AdventDoorEditor from "./AdventDoorEditor";
 const door: AdminDoor = {
     day: 13,
     exists: false,
+    version: "version-0",
     title: "",
     body: "",
     imagePath: null,
@@ -49,7 +50,7 @@ beforeEach(() => {
             this.open = false;
         },
     });
-    save.mockResolvedValue({ ok: true });
+    save.mockResolvedValue({ ok: true, version: "version-1", imagePath: null });
 });
 afterEach(() => {
     cleanup();
@@ -134,7 +135,7 @@ it("marks the submitted values saved without a remount and lets an old value be 
 });
 
 it("keeps edits made during a save when refreshed props arrive", async () => {
-    let finish!: (value: { ok: true }) => void;
+    let finish!: (value: { ok: true; version: string; imagePath: null }) => void;
     save.mockReturnValueOnce(
         new Promise((resolve) => {
             finish = resolve;
@@ -144,7 +145,7 @@ it("keeps edits made during a save when refreshed props arrive", async () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "First edit" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Second edit" } });
-    await act(async () => finish({ ok: true }));
+    await act(async () => finish({ ok: true, version: "version-1", imagePath: null }));
     rerender(<AdventDoorEditor door={{ ...door, title: "First edit" }} />);
     expect(screen.getByLabelText("Title")).toHaveValue("Second edit");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
@@ -159,4 +160,45 @@ it("ignores a queued close event for a reopened dialog and handles an actual clo
     preview.close();
     fireEvent(preview, new Event("close"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("keeps the draft and explains a stale save without refreshing over it", async () => {
+    save.mockResolvedValueOnce({ ok: false, conflict: true, errors: null });
+    render(<AdventDoorEditor door={door} />);
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "My draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+        messages.admin.advent.editor.conflict
+    );
+    expect(screen.getByLabelText("Title")).toHaveValue("My draft");
+    expect(save).toHaveBeenCalledWith(
+        13,
+        expect.objectContaining({ title: "My draft" }),
+        "version-0"
+    );
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+});
+
+it("uses the returned version and published image path on the next save", async () => {
+    const uploaded = "2026/13-aaaaaaaa.jpg";
+    const published = "2026/13-bbbbbbbb.jpg";
+    save.mockResolvedValueOnce({ ok: true, version: "version-1", imagePath: published });
+    render(
+        <AdventDoorEditor
+            door={{ ...door, imagePath: uploaded, imageUrl: "https://example.com/photo.jpg" }}
+        />
+    );
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "First" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Second" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+        expect(save).toHaveBeenLastCalledWith(
+            13,
+            expect.objectContaining({ imagePath: published, title: "Second" }),
+            "version-1"
+        )
+    );
 });

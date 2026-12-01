@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CalendarClock, Clock, Eye, KeyRound, Pencil, Sparkles } from "lucide-react";
 import { AdminPage } from "@/components/admin/AdminPage";
-import { requireAdmin } from "@/lib/auth/requireAdmin.server";
 import HerStateBadge from "@/components/admin/advent/HerStateBadge";
 import { loadAdminDoors } from "@/lib/advent/admin.server";
 import { adventToday, adventYear } from "@/lib/advent/calendar.server";
@@ -14,12 +13,10 @@ const OSLO_TZ = "Europe/Oslo";
 
 export default async function AdminAdventPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
-    // The admin layout doesn't re-run on client navigation, so check here too.
-    await requireAdmin(locale);
     const t = await getTranslations("admin.advent");
     const today = adventToday();
     const year = adventYear(today);
-    const doors = await loadAdminDoors({ year, openThrough: unlockedThrough(year, today) });
+    const doors = await loadAdminDoors({ locale, year, openThrough: unlockedThrough(year, today) });
     const filled = doors.filter((d) => d.exists && d.title).length;
     const formatTime = (iso: string) =>
         new Date(iso).toLocaleString(locale, {

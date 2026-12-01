@@ -611,6 +611,8 @@
                 "saving": "Lagrer …",
                 "saved": "Lagret",
                 "saveFailed": "Kunne ikke lagre. Prøv igjen.",
+                "conflict": "Luka ble endret i en annen fane. Utkastet ditt er fortsatt her; kopier det du vil beholde før du laster inn den lagrede versjonen på nytt.",
+                "reload": "Forkast utkast og last inn på nytt",
                 "test": "Test denne luka",
                 "unsaved": "Ulagrede endringer. Test bruker disse feltene uten å lagre.",
                 "draftTest": "Test av utkast — kalenderdatoen hoppes over. Ingenting lagres eller åpnes for henne.",
@@ -619,7 +621,7 @@
                     "tooLong": "For langt.",
                     "invalidUrl": "Bruk en hel http(s)-lenke.",
                     "invalidTime": "Ikke et gyldig tidspunkt.",
-                    "invalidImage": "Last opp bildet på nytt."
+                    "invalidImage": "Bildet mangler eller er utløpt. Last det opp igjen. Upubliserte bilder beholdes i sju dager."
                 }
             },
             "her": {
