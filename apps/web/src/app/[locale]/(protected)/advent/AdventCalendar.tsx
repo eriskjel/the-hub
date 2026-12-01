@@ -158,6 +158,18 @@ export default function AdventCalendar({
     );
     // Content unlocked with a passcode during this visit (the server has it from now on).
     const [unlocked, setUnlocked] = useState<Record<number, DoorContent>>({});
+    // A refresh after the unlock reports the door open, so if a newer list says
+    // otherwise it was relocked (or closed) since: forget the content.
+    const [doorsSeen, setDoorsSeen] = useState(doors);
+    if (doors !== doorsSeen) {
+        setDoorsSeen(doors);
+        setUnlocked((u) => {
+            const kept = Object.entries(u).filter(
+                ([day]) => doors[Number(day) - 1]?.state === "open"
+            );
+            return kept.length === Object.keys(u).length ? u : Object.fromEntries(kept);
+        });
+    }
     const [passcode, setPasscode] = useState("");
     const [passcodeError, setPasscodeError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();

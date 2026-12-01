@@ -128,3 +128,35 @@ it("does not allow a recipient to use the admin test query or see future content
     expect(screen.queryByText("Show content")).not.toBeInTheDocument();
     expect(unlock).not.toHaveBeenCalled();
 });
+
+it("asks for the passcode again once a refresh shows the door was relocked", async () => {
+    unlock.mockResolvedValueOnce({ ok: true, content });
+    const locked = () => doors({ day: 13, state: "passcode" });
+    const calendar = (list: Door[]) => (
+        <AdventCalendar
+            storageKey="advent-test"
+            doors={list}
+            today={13}
+            isAdmin={false}
+            labels={labels}
+        />
+    );
+    const { rerender } = render(calendar(locked()));
+    const door13 = () => screen.getAllByRole("button", { name: /^Door 13/ })[0];
+    fireEvent.click(door13());
+    fireEvent.change(screen.getByPlaceholderText("Code"), { target: { value: "secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    expect(await screen.findByRole("heading", { name: "Gift" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    // Until a refresh arrives, the unlocked content stays available.
+    fireEvent.click(door13());
+    expect(await screen.findByRole("heading", { name: "Gift" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    // The admin relocked it: the refreshed list still says passcode.
+    rerender(calendar(locked()));
+    fireEvent.click(door13());
+    expect(screen.getByPlaceholderText("Code")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Gift" })).not.toBeInTheDocument();
+});
