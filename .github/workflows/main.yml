@@ -5,15 +5,27 @@ on:
     branches: [ main ]
     paths:
       - 'supabase/migrations/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/main.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-prod
+  cancel-in-progress: false
 
 jobs:
   migrate-prod:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Match the CLI in pnpm-lock.yaml; do not adopt breaking major releases implicitly.
+          version: 2.118.0
 
       - name: Debug env presence
         env:
@@ -29,5 +41,6 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
         run: |
           supabase login --token "$SUPABASE_ACCESS_TOKEN"
-          supabase --debug link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase db push
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --linked --dry-run
+          supabase db push --linked --yes
