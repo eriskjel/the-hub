@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Door } from "../calendar.server";
 import AdventCalendar, {
@@ -102,7 +102,11 @@ it("reports passcode network failures and permits a subsequent successful test",
     fireEvent.change(screen.getByPlaceholderText("Code"), { target: { value: "secret" } });
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
     expect(await screen.findByText("Try again")).toBeVisible();
+    expect(unlock).toHaveBeenCalledTimes(1);
+    // The error can render before the async transition re-enables submission.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Unlock" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    await waitFor(() => expect(unlock).toHaveBeenCalledTimes(2));
     expect(await screen.findByRole("heading", { name: "Gift" })).toBeVisible();
     expect(screen.getByText(labels.adminTest)).toBeVisible();
     expect(localStorage.getItem("advent-test")).toBeNull();
