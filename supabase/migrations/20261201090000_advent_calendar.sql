@@ -34,6 +34,13 @@ grant all on table public.advent_door to service_role;
 
 -- Private bucket for door images. The server hands out short-lived signed
 -- URLs, and only for doors that have unlocked.
-insert into storage.buckets (id, name, public)
-values ('advent', 'advent', false)
-on conflict (id) do nothing;
+-- Storage tables come from Supabase's storage service, so a bare Postgres
+-- (like the CI test database) doesn't have them; skip the bucket there.
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public)
+    values ('advent', 'advent', false)
+    on conflict (id) do nothing;
+  end if;
+end $$;
