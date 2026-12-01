@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { daysUntilChristmasEve, nextOsloMidnight, osloDate, unlockedThrough } from "../dates";
+import {
+    daysUntilChristmasEve,
+    isoToOsloLocal,
+    nextOsloMidnight,
+    osloDate,
+    osloLocalToIso,
+    unlockedThrough,
+} from "../dates";
 
 describe("nextOsloMidnight", () => {
     it.each([
@@ -49,5 +56,24 @@ describe("daysUntilChristmasEve", () => {
         expect(daysUntilChristmasEve(2026, { year: 2026, month: 12, day: 1 })).toBe(23);
         expect(daysUntilChristmasEve(2026, { year: 2026, month: 12, day: 24 })).toBe(0);
         expect(daysUntilChristmasEve(2026, { year: 2026, month: 12, day: 28 })).toBe(0);
+    });
+});
+
+describe("Oslo datetime-local conversion", () => {
+    it("reads winter and summer times as Oslo time", () => {
+        expect(osloLocalToIso("2026-12-13T18:00")).toBe("2026-12-13T17:00:00.000Z");
+        expect(osloLocalToIso("2026-07-01T12:30")).toBe("2026-07-01T10:30:00.000Z");
+    });
+
+    it("rejects values that aren't real times", () => {
+        expect(osloLocalToIso("")).toBeNull();
+        expect(osloLocalToIso("2026-02-30T10:00")).toBeNull();
+        expect(osloLocalToIso("2026-12-13 18:00")).toBeNull();
+    });
+
+    it("round-trips through the form value", () => {
+        expect(isoToOsloLocal("2026-12-13T17:00:00Z")).toBe("2026-12-13T18:00");
+        expect(isoToOsloLocal("2026-07-01T10:30:00+00:00")).toBe("2026-07-01T12:30");
+        expect(isoToOsloLocal(osloLocalToIso("2026-12-24T00:00")!)).toBe("2026-12-24T00:00");
     });
 });

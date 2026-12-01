@@ -46,35 +46,42 @@ shows 14 days until Christmas Eve; December 1 should show 23.
 
 ## Filling doors
 
-Supabase dashboard → Table Editor → `advent_door`, one row per door:
+Use **Admin → Julekalender** (`/no/admin/advent`). It lists all 24 doors and
+what she sees for each one. **Edit** a door to set:
 
-| Column                   | Notes                                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `year`, `day`            | e.g. `2026`, `7`                                                                                      |
-| `title`, `body`          | Line breaks in `body` are kept                                                                        |
-| `image_path`             | Upload to the private `advent` storage bucket, then put the path, e.g. `2026/07.jpg`                  |
-| `link_url`, `link_label` | Optional button (Spotify, booking, …)                                                                 |
-| `unlock_at`              | Optional: not before this time, e.g. `2026-12-13 18:00 Europe/Oslo`. The door shows a live countdown. |
-| `passcode`               | Optional: she needs this code (case-insensitive). Use a word, not a short PIN; she gets 25 tries.     |
+- Title and text (line breaks are kept)
+- Image: uploaded straight to the private `advent` bucket as `2026/07-<id>.jpg`
+- Button: optional text and http(s) link (Spotify, booking, …)
+- Not before: optional Oslo time. The door shows a live countdown until then.
+- Passcode: optional. She needs this code (case-insensitive). Use a word, not a short PIN; she gets 25 tries.
 
-A door with no row opens to "This door is empty … for now", so you can fill it in later.
+Saving writes content only. It never changes whether the door is open for her.
+If she can already open the door, the editor warns you that saving changes what
+she sees right away. A door with no content opens to "This door is empty … for
+now", so you can fill it in later. Changes appear on her next page refresh,
+without a deployment.
 
-For the first door in 2026, add a row with `year = 2026`, `day = 1`, and the
-`title` and `body` you want her to see. Leave `unlock_at` and `passcode` null and
-`force_open` false for a normal door that opens automatically on December 1 in
-Oslo. Images and links are optional. Migrations create the table and private
-image bucket, but do not create any personal door content. Content changes in
-Supabase appear on the next page refresh without a web deployment.
+The Table Editor (`advent_door`) still works for anything the page doesn't cover.
+An `image_path` set by hand there (e.g. `2026/07.jpg`) is kept when you save from the page.
 
 How each door works:
 
 - Doors open on their day (Oslo time). Nothing for a door is sent to the browser until it is open.
-- Passcode doors record `passcode_opened_at` once she gets it right, and stay open everywhere after that. Each recipient guess reserves one of 25 attempts atomically, including the successful guess. To lock one again, clear `passcode_opened_at`. To reset her tries, set `passcode_attempts` to 0.
+- Passcode doors record `passcode_opened_at` once she gets it right, and stay open everywhere after that. Each recipient guess reserves one of 25 attempts atomically, including the successful guess. Lock one again or reset her tries from the door's admin page.
 
 ## Admin
 
-Admins can open `/no/advent` too:
+Testing never opens a door for her:
 
-- You see what she sees. Tap a locked door to **open it for her now** (`force_open`), or close it again.
-- If you try a passcode, the code is checked but nothing is recorded, so the door isn't used up for her.
-- **Preview all** (`?preview=1`) shows every door's content, without changing anything for her.
+- On `/no/advent`, tapping any door as admin is a **test**. Locked and timed doors
+  show their content when you ask, and passcode doors check the code without
+  recording anything. Every test shows a banner saying her calendar doesn't change.
+- **Test** on the admin page opens the calendar with that door's test already showing (`?test=13`).
+- **Preview all** (`?preview=1`) shows every door's content at once.
+
+The only buttons that change her calendar are under **Her door** on a door's admin
+page, and each one asks first:
+
+- **Open for her now** (`force_open`): skips the date, timer and passcode. **Close again** undoes it.
+- **Reset tries**: gives her all 25 passcode tries back.
+- **Ask for passcode again**: clears `passcode_opened_at`.

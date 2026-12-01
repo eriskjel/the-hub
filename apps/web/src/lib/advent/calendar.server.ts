@@ -5,11 +5,12 @@ import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { isAdminFromUser } from "@/lib/auth/isAdmin";
+import { MAX_PASSCODE_ATTEMPTS } from "./constants";
 import { ADVENT_DOORS, ADVENT_TIME_ZONE, type CalendarDate, osloDate } from "./dates";
 
-const IMAGE_BUCKET = "advent";
+export const IMAGE_BUCKET = "advent";
 const SIGNED_URL_TTL_SECONDS = 60 * 60 * 6;
-export const MAX_PASSCODE_ATTEMPTS = 25;
+export { MAX_PASSCODE_ATTEMPTS } from "./constants";
 
 export type DoorContent = {
     title: string;
@@ -40,7 +41,7 @@ export type Door = { day: number; forced?: boolean; test?: DoorContent | null } 
 /** recipient: the account in ADVENT_RECIPIENT. admin: any admin (sees the same, plus controls). */
 export type Viewer = { kind: "recipient" | "admin"; user: User };
 
-type Row = {
+export type Row = {
     day: number;
     title: string;
     body: string;
@@ -54,7 +55,7 @@ type Row = {
     force_open: boolean;
 };
 
-const ROW_COLUMNS =
+export const ROW_COLUMNS =
     "day, title, body, image_path, link_url, link_label, unlock_at, passcode, passcode_opened_at, passcode_attempts, force_open";
 
 function safeEqual(candidate: string, expected: string): boolean {
@@ -120,7 +121,7 @@ function formatUnlock(iso: string, locale: string): string {
     }).format(new Date(iso));
 }
 
-async function signImages(paths: string[]): Promise<Map<string, string>> {
+export async function signImages(paths: string[]): Promise<Map<string, string>> {
     const signed = new Map<string, string>();
     if (paths.length === 0) return signed;
     const { data } = await createAdminClient()

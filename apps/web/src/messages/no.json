@@ -381,7 +381,8 @@
             "users": "Brukere",
             "widgets": "Nedtellinger",
             "settings": "Innstillinger",
-            "requests": "Ønsker"
+            "requests": "Ønsker",
+            "advent": "Julekalender"
         },
         "users": {
             "title": "Brukere",
@@ -566,6 +567,88 @@
             "title": "Kunne ikke laste siden",
             "description": "Noe gikk galt under lasting av administrasjonssiden. Prøv igjen.",
             "retry": "Prøv igjen"
+        },
+        "advent": {
+            "title": "Julekalender {year}",
+            "description": "{filled} av {total} luker har innhold. Redigering og testing her åpner aldri en luke for henne. Bare knappene under «Luka hennes» gjør det, og de spør først.",
+            "seeCalendar": "Se kalenderen",
+            "emptyDoor": "(tom)",
+            "opensOn": "{day}. des",
+            "hasPasscode": "Passord",
+            "forced": "Åpnet tidlig for henne",
+            "edit": "Rediger",
+            "test": "Test",
+            "doorTitle": "Luke {day}",
+            "herState": {
+                "future": "Ikke åpen ennå",
+                "timed": "Venter på tidspunkt",
+                "passcode": "Trenger passord",
+                "open": "Åpen for henne"
+            },
+            "editor": {
+                "heading": "Innhold",
+                "liveWarning": "Hun kan allerede åpne denne luka. Lagrer du, endres det hun ser med en gang.",
+                "title": "Tittel",
+                "body": "Tekst",
+                "image": "Bilde",
+                "uploadImage": "Last opp bilde",
+                "replaceImage": "Bytt bilde",
+                "removeImage": "Fjern bilde",
+                "uploading": "Laster opp …",
+                "imageTooBig": "Bildet er over 10 MB.",
+                "imageWrongType": "Bruk et JPEG-, PNG-, WebP- eller GIF-bilde.",
+                "imageFailed": "Opplastingen feilet. Prøv igjen.",
+                "linkLabel": "Knappetekst",
+                "linkLabelPlaceholder": "Bestill her",
+                "linkUrl": "Knappelenke",
+                "unlockAt": "Ikke før",
+                "unlockAtHelp": "Valgfritt. Norsk tid. Hun ser en nedtelling frem til da.",
+                "passcode": "Passord",
+                "passcodeHelp": "Valgfritt. Et ord, ikke en kort PIN. Hun får 25 forsøk.",
+                "showPasscode": "Vis passord",
+                "hidePasscode": "Skjul passord",
+                "save": "Lagre",
+                "saving": "Lagrer …",
+                "saved": "Lagret",
+                "saveFailed": "Kunne ikke lagre. Prøv igjen.",
+                "test": "Test denne luka",
+                "unsaved": "Ulagrede endringer: testen viser det som er lagret.",
+                "errors": {
+                    "tooLong": "For langt.",
+                    "invalidUrl": "Bruk en hel http(s)-lenke.",
+                    "invalidTime": "Ikke et gyldig tidspunkt.",
+                    "invalidImage": "Last opp bildet på nytt."
+                }
+            },
+            "her": {
+                "heading": "Luka hennes",
+                "intro": "Det hun ser, og de eneste knappene som endrer det.",
+                "forced": "Åpnet tidlig av deg",
+                "tries": "Passordforsøk",
+                "openedWithPasscode": "Åpnet med passord",
+                "yes": "Ja",
+                "no": "Nei",
+                "cancel": "Avbryt",
+                "failed": "Noe gikk galt. Ingenting ble endret.",
+                "actions": {
+                    "open": "Åpne for henne nå",
+                    "close": "Lukk igjen",
+                    "resetTries": "Nullstill forsøk",
+                    "relock": "Be om passord igjen"
+                },
+                "confirm": {
+                    "open": "Luke {day} åpnes for henne med en gang, uten å vente på dato, tidspunkt eller passord. Åpne den?",
+                    "close": "Luke {day} åpner igjen etter dato, tidspunkt og passord. Har det allerede passert, forblir den åpen. Lukke den?",
+                    "resetTries": "Hun får alle 25 passordforsøk tilbake for luke {day}. Nullstille?",
+                    "relock": "Luke {day} ber henne om passordet igjen. Fortsette?"
+                },
+                "done": {
+                    "open": "Luke {day} er åpen for henne",
+                    "close": "Luke {day} er lukket igjen",
+                    "resetTries": "Forsøk nullstilt for luke {day}",
+                    "relock": "Luke {day} ber om passord igjen"
+                }
+            }
         }
     },
     "requests": {

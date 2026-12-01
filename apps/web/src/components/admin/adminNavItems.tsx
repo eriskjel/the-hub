@@ -1,4 +1,4 @@
-import { ListVideo, Timer, UsersRound } from "lucide-react";
+import { Gift, ListVideo, Timer, UsersRound } from "lucide-react";
 import type { SidebarItem } from "@/components/ui/Sidebar";
 
 /** Build the nav item list for the admin sidebar. */
@@ -21,6 +21,12 @@ export function getAdminNavItems(t: (key: string) => string, locale: string): Si
             label: t("items.widgets"),
             href: `${base}/widgets`,
             icon: <Timer className="h-4 w-4" aria-hidden />,
+            section: t("sections.manage"),
+        },
+        {
+            label: t("items.advent"),
+            href: `${base}/advent`,
+            icon: <Gift className="h-4 w-4" aria-hidden />,
             section: t("sections.manage"),
         },
     ];
