@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Playfair_Display } from "next/font/google";
+import { adventDisplay } from "@/lib/advent/font";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/routing";
 import {
     adventToday,
@@ -21,13 +21,6 @@ import styles from "./advent.module.css";
 
 export const dynamic = "force-dynamic";
 
-const display = Playfair_Display({
-    subsets: ["latin"],
-    weight: ["400", "700", "900"],
-    style: ["normal", "italic"],
-    variable: "--font-advent",
-});
-
 export const metadata: Metadata = {
     title: "Julekalender",
     robots: { index: false, follow: false },
@@ -38,7 +31,7 @@ export default async function AdventPage({
     searchParams,
 }: {
     params: Promise<{ locale: string }>;
-    searchParams: Promise<{ preview?: string }>;
+    searchParams: Promise<{ preview?: string; test?: string }>;
 }) {
     const { locale: rawLocale } = await params;
     const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
@@ -52,7 +45,9 @@ export default async function AdventPage({
     const today = adventToday();
     const year = adventYear(today);
     const isAdmin = viewer.kind === "admin";
-    const preview = isAdmin && (await searchParams).preview === "1";
+    const query = await searchParams;
+    const preview = isAdmin && query.preview === "1";
+    const testDay = isAdmin && !preview ? Number(query.test) || undefined : undefined;
     const openThrough = unlockedThrough(year, today);
     const doors = await loadAdventDoors({ year, openThrough, locale, preview, forAdmin: isAdmin });
     const greeting = process.env.ADVENT_GREETING?.trim();
@@ -78,13 +73,14 @@ export default async function AdventPage({
         unlock: t("unlock"),
         wrong: t("wrong"),
         tooMany: t("tooMany"),
-        adminForceOpen: t("adminForceOpen"),
-        adminForceClose: t("adminForceClose"),
+        unlockFailed: t("unlockFailed"),
         adminForced: t("adminForced"),
+        adminTest: t("adminTest"),
+        adminShowContent: t("adminShowContent"),
     };
 
     return (
-        <div className={`${display.variable} ${styles.page}`}>
+        <div className={`${adventDisplay.variable} ${styles.page}`}>
             <Snowfall />
             <main className={styles.main}>
                 {isAdmin && (
@@ -93,6 +89,7 @@ export default async function AdventPage({
                         <a href={preview ? "?" : "?preview=1"}>
                             {preview ? t("adminSeeAsHer") : t("adminPreview")}
                         </a>
+                        <a href={`/${locale}/admin/advent`}>{t("adminEdit")}</a>
                     </nav>
                 )}
 
@@ -108,10 +105,12 @@ export default async function AdventPage({
                 </header>
 
                 <AdventCalendar
-                    storageKey={`advent-opened-${year}`}
+                    key={`${year}-${preview}-${testDay ?? "calendar"}`}
+                    storageKey={`advent-opened-${year}-${viewer.user.id}`}
                     doors={doors}
                     today={openThrough}
-                    isAdmin={isAdmin && !preview}
+                    isAdmin={isAdmin}
+                    testDay={testDay}
                     labels={labels}
                 />
             </main>

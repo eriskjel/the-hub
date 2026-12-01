@@ -381,7 +381,8 @@
             "users": "Users",
             "widgets": "Countdowns",
             "settings": "Settings",
-            "requests": "Requests"
+            "requests": "Requests",
+            "advent": "Advent calendar"
         },
         "users": {
             "title": "Users",
@@ -566,6 +567,92 @@
             "title": "This page could not load",
             "description": "Something went wrong while loading the admin page. Please try again.",
             "retry": "Try again"
+        },
+        "advent": {
+            "title": "Advent calendar {year}",
+            "description": "{filled} of {total} doors have content. Test without changing her calendar. Save publishes content and lock settings; “Her door” controls access.",
+            "seeCalendar": "See the calendar",
+            "emptyDoor": "(empty)",
+            "opensOn": "{day} Dec",
+            "hasPasscode": "Passcode",
+            "forced": "Opened for her early",
+            "edit": "Edit",
+            "test": "Test",
+            "doorTitle": "Door {day}",
+            "herState": {
+                "future": "Not open yet",
+                "timed": "Waiting for time",
+                "passcode": "Needs passcode",
+                "open": "Open for her"
+            },
+            "editor": {
+                "heading": "Content",
+                "liveWarning": "She can already open this door. Saving changes what she sees right away.",
+                "title": "Title",
+                "body": "Text",
+                "image": "Image",
+                "uploadImage": "Upload image",
+                "replaceImage": "Replace image",
+                "removeImage": "Remove image",
+                "uploading": "Uploading …",
+                "imageTooBig": "The image is over 10 MB.",
+                "imageWrongType": "Use a JPEG, PNG, WebP or GIF image.",
+                "imageFailed": "The upload failed. Try again.",
+                "linkLabel": "Button text",
+                "linkLabelPlaceholder": "Book here",
+                "linkUrl": "Button link",
+                "unlockAt": "Not before",
+                "unlockAtHelp": "Optional. Oslo time. She sees a countdown until then.",
+                "passcode": "Passcode",
+                "passcodeHelp": "Optional. A word, not a short PIN. She gets 25 tries.",
+                "showPasscode": "Show passcode",
+                "hidePasscode": "Hide passcode",
+                "save": "Save",
+                "saving": "Saving …",
+                "saved": "Saved",
+                "saveFailed": "Couldn't save. Try again.",
+                "conflict": "This door was changed in another tab. Your draft is still here; copy anything you want to keep before reloading the saved version.",
+                "reload": "Discard draft and reload",
+                "test": "Test this door",
+                "unsaved": "Unsaved changes. Test uses these fields without saving.",
+                "draftTest": "Draft test — the calendar date is skipped. Nothing is saved or opened for her.",
+                "skipTimer": "Skip timer",
+                "errors": {
+                    "tooLong": "Too long.",
+                    "invalidUrl": "Use a full http(s) link.",
+                    "invalidTime": "Not a valid time.",
+                    "invalidImage": "This upload is missing or expired. Upload it again. Unpublished images are kept for seven days."
+                }
+            },
+            "her": {
+                "heading": "Her door",
+                "intro": "Her current access, with controls to open the door or reset her passcode state.",
+                "forced": "Opened early by you",
+                "tries": "Passcode tries",
+                "openedWithPasscode": "Opened with passcode",
+                "yes": "Yes",
+                "no": "No",
+                "cancel": "Cancel",
+                "failed": "Something went wrong. Nothing was changed.",
+                "actions": {
+                    "open": "Open for her now",
+                    "close": "Close again",
+                    "resetTries": "Reset tries",
+                    "relock": "Ask for passcode again"
+                },
+                "confirm": {
+                    "open": "Door {day} opens for her right away, skipping its date, timer and passcode. Open it?",
+                    "close": "Door {day} goes back to opening on its date, timer and passcode. If that has already passed, it stays open. Close it?",
+                    "resetTries": "She gets all 25 passcode tries back for door {day}. Reset?",
+                    "relock": "Door {day} asks her for the passcode again. Continue?"
+                },
+                "done": {
+                    "open": "Door {day} is open for her",
+                    "close": "Door {day} closed again",
+                    "resetTries": "Tries reset for door {day}",
+                    "relock": "Door {day} asks for the passcode again"
+                }
+            }
         }
     },
     "requests": {
@@ -712,12 +799,14 @@
         "unlock": "Unlock",
         "wrong": "Not quite … try again",
         "tooMany": "Too many tries. Ask me!",
-        "adminViewing": "Admin: you see the calendar the way she does.",
+        "adminViewing": "Admin: tapping a door is a test. Nothing changes for her.",
         "adminPreviewing": "Admin: previewing every door. Nothing is saved.",
         "adminPreview": "Preview all",
         "adminSeeAsHer": "See as her",
-        "adminForceOpen": "Open for her now",
-        "adminForceClose": "Close again",
-        "adminForced": "Opened by you"
+        "adminForced": "Opened for her",
+        "adminEdit": "Edit doors",
+        "unlockFailed": "Couldn't check the passcode. Try again.",
+        "adminTest": "Test – her calendar doesn't change",
+        "adminShowContent": "Show content"
     }
 }

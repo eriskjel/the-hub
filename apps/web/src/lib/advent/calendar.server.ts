@@ -5,11 +5,12 @@ import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { isAdminFromUser } from "@/lib/auth/isAdmin";
+import { MAX_PASSCODE_ATTEMPTS } from "./constants";
 import { ADVENT_DOORS, ADVENT_TIME_ZONE, type CalendarDate, osloDate } from "./dates";
 
-const IMAGE_BUCKET = "advent";
+export const IMAGE_BUCKET = "advent";
 const SIGNED_URL_TTL_SECONDS = 60 * 60 * 6;
-export const MAX_PASSCODE_ATTEMPTS = 25;
+export { MAX_PASSCODE_ATTEMPTS } from "./constants";
 
 export type DoorContent = {
     title: string;
@@ -25,9 +26,12 @@ export type DoorContent = {
  * - passcode: needs a code given in person
  * - open:     content included
  *
- * `forced` is only set for admins: the door was opened early with "unlock now".
+ * Admin only:
+ * - `forced`: the door was opened for her early ("open for her now").
+ * - `test`:   the content of a door that isn't open for her, so the admin can
+ *             test it without opening it. Never set for her.
  */
-export type Door = { day: number; forced?: boolean } & (
+export type Door = { day: number; forced?: boolean; test?: DoorContent | null } & (
     | { state: "future" }
     | { state: "timed"; unlockAt: string; unlockLabel: string }
     | { state: "passcode" }
@@ -37,7 +41,7 @@ export type Door = { day: number; forced?: boolean } & (
 /** recipient: the account in ADVENT_RECIPIENT. admin: any admin (sees the same, plus controls). */
 export type Viewer = { kind: "recipient" | "admin"; user: User };
 
-type Row = {
+export type Row = {
     day: number;
     title: string;
     body: string;
@@ -51,7 +55,7 @@ type Row = {
     force_open: boolean;
 };
 
-const ROW_COLUMNS =
+export const ROW_COLUMNS =
     "day, title, body, image_path, link_url, link_label, unlock_at, passcode, passcode_opened_at, passcode_attempts, force_open";
 
 function safeEqual(candidate: string, expected: string): boolean {
@@ -117,7 +121,7 @@ function formatUnlock(iso: string, locale: string): string {
     }).format(new Date(iso));
 }
 
-async function signImages(paths: string[]): Promise<Map<string, string>> {
+export async function signImages(paths: string[]): Promise<Map<string, string>> {
     const signed = new Map<string, string>();
     if (paths.length === 0) return signed;
     const { data } = await createAdminClient()
@@ -161,7 +165,7 @@ export async function loadAdventDoors(opts: {
     locale: string;
     /** Admin preview: show every door's content regardless of locks. */
     preview?: boolean;
-    /** Include `forced` so the admin controls can show it. */
+    /** Include `forced`, and `test` content for doors that aren't open for her. */
     forAdmin?: boolean;
     now?: Date;
 }): Promise<Door[]> {
@@ -180,7 +184,7 @@ export async function loadAdventDoors(opts: {
 
     const signed = await signImages(
         [...rows.values()]
-            .filter((r) => states[r.day - 1] === "open" && r.image_path)
+            .filter((r) => (opts.forAdmin || states[r.day - 1] === "open") && r.image_path)
             .map((r) => r.image_path!)
     );
 
@@ -188,11 +192,13 @@ export async function loadAdventDoors(opts: {
         const day = i + 1;
         const row = rows.get(day);
         const forced = opts.forAdmin ? !!row?.force_open : undefined;
+        const test = opts.forAdmin ? (row ? toContent(row, signed) : null) : undefined;
         switch (state) {
             case "timed":
                 return {
                     day,
                     forced,
+                    test,
                     state,
                     unlockAt: row!.unlock_at!,
                     unlockLabel: formatUnlock(row!.unlock_at!, opts.locale),
@@ -200,7 +206,7 @@ export async function loadAdventDoors(opts: {
             case "open":
                 return { day, forced, state, content: row ? toContent(row, signed) : null };
             default:
-                return { day, forced, state };
+                return { day, forced, test, state };
         }
     });
 }

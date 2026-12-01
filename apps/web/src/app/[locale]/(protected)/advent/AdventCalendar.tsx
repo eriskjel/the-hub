@@ -1,7 +1,6 @@
 "use client";
 
 import {
-    type CSSProperties,
     type FormEvent,
     useCallback,
     useEffect,
@@ -11,12 +10,13 @@ import {
     useSyncExternalStore,
     useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
-import { Check, Clock, KeyRound, Lock } from "lucide-react";
+import { Check, Clock, FlaskConical, KeyRound, Lock } from "lucide-react";
 import type { Door, DoorContent } from "@/lib/advent/calendar.server";
+import { formatCountdown, useNowSeconds } from "@/lib/advent/countdown";
 import { useAdventRefresh } from "@/lib/advent/useAdventRefresh";
-import { adminSetDoorOpen, unlockWithPasscode } from "./actions";
+import { unlockWithPasscode } from "./actions";
 import styles from "./advent.module.css";
+import AdventContentCard from "./AdventContentCard";
 
 export type AdventLabels = {
     door: Record<number, string>;
@@ -31,9 +31,10 @@ export type AdventLabels = {
     unlock: string;
     wrong: string;
     tooMany: string;
-    adminForceOpen: string;
-    adminForceClose: string;
+    unlockFailed: string;
     adminForced: string;
+    adminTest: string;
+    adminShowContent: string;
 };
 
 /** Scattered, hand-placed order, like a printed calendar. */
@@ -113,70 +114,71 @@ function useOpenedDoors(storageKey: string) {
     return { opened, markOpened };
 }
 
-// --- a clock that ticks once a second, only in the browser --------------------
-
-function subscribeClock(notify: () => void) {
-    const id = window.setInterval(notify, 1000);
-    return () => window.clearInterval(id);
-}
-const subscribeNever = () => () => {};
-const nowSeconds = () => Math.floor(Date.now() / 1000);
-const zero = () => 0;
-
-function useNowSeconds(enabled: boolean): number | null {
-    const now = useSyncExternalStore(
-        enabled ? subscribeClock : subscribeNever,
-        enabled ? nowSeconds : zero,
-        zero
-    );
-    return enabled && now > 0 ? now : null;
-}
-
-function formatCountdown(seconds: number): string {
-    const d = Math.floor(seconds / 86400);
-    const h = Math.floor((seconds % 86400) / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return d > 0 ? `${d}d ${pad(h)}:${pad(m)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
-}
-
-function safeHref(url: string | null): string | null {
-    if (!url) return null;
-    try {
-        const u = new URL(url);
-        return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
-    } catch {
-        return null;
-    }
-}
-
 // --- component ---------------------------------------------------------------
 
-type Modal = { kind: "content" | "passcode" | "admin"; day: number };
+/**
+ * `locked` is the admin's view of a door that isn't open for her yet.
+ * `test` marks a dry run: the admin sees the content, nothing is saved.
+ */
+type Modal = { kind: "content" | "passcode" | "locked"; day: number; test?: boolean };
+
+/** The modal tapping `door` shows an admin: what she'd see, as a test. */
+function adminModalFor(door: Door): Modal {
+    if (door.state === "open") return { kind: "content", day: door.day };
+    if (door.state === "passcode") return { kind: "passcode", day: door.day };
+    return { kind: "locked", day: door.day };
+}
 
 export default function AdventCalendar({
     storageKey,
     doors,
     today,
     isAdmin,
+    testDay,
     labels,
 }: {
     storageKey: string;
     doors: Door[];
     today: number;
+    /**
+     * Admin mode: tapping a door is always a test. A locked door shows its
+     * content on request and a correct passcode isn't recorded, so nothing
+     * the admin does here opens a door for her.
+     */
     isAdmin: boolean;
+    /** Admin only: start with this door's test open (from the admin page). */
+    testDay?: number;
     labels: AdventLabels;
 }) {
-    const router = useRouter();
     const { opened, markOpened } = useOpenedDoors(storageKey);
     const [justOpened, setJustOpened] = useState<number | null>(null);
     const [shaking, setShaking] = useState<number | null>(null);
-    const [modal, setModal] = useState<Modal | null>(null);
-    // Content unlocked with a passcode during this visit (the server has it from now on).
-    const [unlocked, setUnlocked] = useState<Record<number, DoorContent>>({});
+    const [modal, setModal] = useState<Modal | null>(() =>
+        isAdmin && testDay && doors[testDay - 1] ? adminModalFor(doors[testDay - 1]) : null
+    );
     const [passcode, setPasscode] = useState("");
     const [passcodeError, setPasscodeError] = useState<string | null>(null);
+    // Content unlocked with a passcode during this visit (the server has it from now on).
+    const [unlocked, setUnlocked] = useState<Record<number, DoorContent>>({});
+    // A refresh after the unlock reports the door open, so if a newer list says
+    // otherwise it was relocked (or closed) since: forget the content.
+    const [doorsSeen, setDoorsSeen] = useState(doors);
+    if (doors !== doorsSeen) {
+        setDoorsSeen(doors);
+        setUnlocked((u) => {
+            const kept = Object.entries(u).filter(
+                ([day]) => doors[Number(day) - 1]?.state === "open"
+            );
+            return kept.length === Object.keys(u).length ? u : Object.fromEntries(kept);
+        });
+        // If she's reading that door right now, ask for the code again (or close it).
+        const shown = modal?.kind === "content" && !modal.test ? doors[modal.day - 1] : null;
+        if (shown && unlocked[shown.day] && shown.state !== "open") {
+            setPasscode("");
+            setPasscodeError(null);
+            setModal(shown.state === "passcode" ? { kind: "passcode", day: shown.day } : null);
+        }
+    }
     const [pending, startTransition] = useTransition();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const timers = useRef<number[]>([]);
@@ -223,13 +225,17 @@ export default function AdventCalendar({
     };
 
     const onDoor = (door: Door) => {
+        if (isAdmin) {
+            setPasscode("");
+            setPasscodeError(null);
+            return setModal(adminModalFor(door));
+        }
         if (contentOf(door) !== undefined) return openDoor(door.day);
         if (door.state === "passcode") {
             setPasscode("");
             setPasscodeError(null);
             return setModal({ kind: "passcode", day: door.day });
         }
-        if (isAdmin) return setModal({ kind: "admin", day: door.day });
         shake(door.day);
     };
 
@@ -238,28 +244,39 @@ export default function AdventCalendar({
         if (!modal || !passcode.trim()) return;
         const day = modal.day;
         startTransition(async () => {
-            const result = await unlockWithPasscode(day, passcode);
-            if (result.ok) {
-                setUnlocked((u) => ({ ...u, [day]: result.content }));
-                setModal(null);
-                later(() => openDoor(day), 200);
-            } else {
-                setPasscodeError(result.reason === "tooMany" ? labels.tooMany : labels.wrong);
+            try {
+                const result = await unlockWithPasscode(day, passcode);
+                if (result.ok && isAdmin) {
+                    // The server checked the code without recording it: show the
+                    // content as a test and leave the door closed.
+                    setModal({ kind: "content", day, test: true });
+                } else if (result.ok) {
+                    setUnlocked((u) => ({ ...u, [day]: result.content }));
+                    setModal(null);
+                    later(() => openDoor(day), 200);
+                } else {
+                    setPasscodeError(result.reason === "tooMany" ? labels.tooMany : labels.wrong);
+                }
+            } catch {
+                setPasscodeError(labels.unlockFailed);
             }
         });
     };
 
-    const forceOpen = (day: number, open: boolean) => {
-        startTransition(async () => {
-            await adminSetDoorOpen(day, open);
-            setModal(null);
-            router.refresh();
-        });
-    };
+    const showTest = (day: number) => setModal({ kind: "content", day, test: true });
 
     const modalDoor = modal ? doors[modal.day - 1] : null;
-    const modalContent = modalDoor ? contentOf(modalDoor) : null;
-    const href = safeHref(modalContent?.linkUrl ?? null);
+    const modalContent = modalDoor
+        ? modal?.test && modalDoor.state !== "open"
+            ? modalDoor.test
+            : contentOf(modalDoor)
+        : null;
+    const testBanner = (
+        <p className={styles.testBanner}>
+            <FlaskConical size={14} aria-hidden />
+            {labels.adminTest}
+        </p>
+    );
 
     return (
         <>
@@ -296,8 +313,8 @@ export default function AdventCalendar({
                                 door.state === "future" ? styles.locked : styles.unlocked,
                                 isOpen ? styles.open : "",
                                 isToday ? styles.today : "",
-                                // Only while there's content: an admin can close a
-                                // force-opened door again, and the animation ends hidden.
+                                // Only while there's content: a door closed again
+                                // from the admin page would end the animation hidden.
                                 justOpened === day && available ? styles.opening : "",
                                 shaking === day ? styles.shake : "",
                             ].join(" ")}
@@ -363,53 +380,14 @@ export default function AdventCalendar({
                 }}
             >
                 {modal?.kind === "content" && modalDoor && (
-                    <article className={styles.card} key={`c${modalDoor.day}`}>
-                        <div className={styles.sparkles} aria-hidden>
-                            {Array.from({ length: 24 }, (_, i) => (
-                                <span key={i} style={{ "--i": i } as CSSProperties} />
-                            ))}
-                        </div>
-                        <p className={styles.cardDay}>{labels.door[modalDoor.day]}</p>
-                        {modalContent?.imageUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={modalContent.imageUrl} alt="" className={styles.cardImg} />
-                        )}
-                        <h2 className={styles.cardTitle}>
-                            {modalContent ? modalContent.title : labels.empty}
-                        </h2>
-                        {modalContent?.body && (
-                            <p className={styles.cardBody}>{modalContent.body}</p>
-                        )}
-                        {href && (
-                            <a
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={styles.cardLink}
-                            >
-                                {modalContent?.linkLabel || href.replace(/^https?:\/\//, "")}
-                            </a>
-                        )}
-                        <div className={styles.cardActions}>
-                            {isAdmin && modalDoor.forced && (
-                                <button
-                                    type="button"
-                                    className={styles.ghost}
-                                    disabled={pending}
-                                    onClick={() => forceOpen(modalDoor.day, false)}
-                                >
-                                    {labels.adminForceClose}
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                className={styles.close}
-                                onClick={() => setModal(null)}
-                            >
-                                {labels.close}
-                            </button>
-                        </div>
-                    </article>
+                    <AdventContentCard
+                        content={modalContent}
+                        dayLabel={labels.door[modalDoor.day]}
+                        empty={labels.empty}
+                        close={labels.close}
+                        banner={isAdmin ? testBanner : undefined}
+                        onClose={() => setModal(null)}
+                    />
                 )}
 
                 {modal?.kind === "passcode" && modalDoor && (
@@ -418,6 +396,7 @@ export default function AdventCalendar({
                         onSubmit={submitPasscode}
                         key={`p${modalDoor.day}`}
                     >
+                        {isAdmin && testBanner}
                         <p className={styles.cardDay}>{labels.door[modalDoor.day]}</p>
                         <KeyRound className={styles.cardIcon} size={36} aria-hidden />
                         <h2 className={styles.cardTitle}>{labels.passcodeTitle}</h2>
@@ -444,10 +423,9 @@ export default function AdventCalendar({
                                 <button
                                     type="button"
                                     className={styles.ghost}
-                                    disabled={pending}
-                                    onClick={() => forceOpen(modalDoor.day, true)}
+                                    onClick={() => showTest(modalDoor.day)}
                                 >
-                                    {labels.adminForceOpen}
+                                    {labels.adminShowContent}
                                 </button>
                             )}
                             <button type="submit" className={styles.close} disabled={pending}>
@@ -457,8 +435,9 @@ export default function AdventCalendar({
                     </form>
                 )}
 
-                {modal?.kind === "admin" && modalDoor && (
-                    <div className={styles.card} key={`a${modalDoor.day}`}>
+                {modal?.kind === "locked" && modalDoor && (
+                    <div className={styles.card} key={`l${modalDoor.day}`}>
+                        {testBanner}
                         <p className={styles.cardDay}>{labels.door[modalDoor.day]}</p>
                         <Lock className={styles.cardIcon} size={36} aria-hidden />
                         <p className={styles.cardBody}>
@@ -477,10 +456,9 @@ export default function AdventCalendar({
                             <button
                                 type="button"
                                 className={styles.close}
-                                disabled={pending}
-                                onClick={() => forceOpen(modalDoor.day, true)}
+                                onClick={() => showTest(modalDoor.day)}
                             >
-                                {labels.adminForceOpen}
+                                {labels.adminShowContent}
                             </button>
                         </div>
                     </div>
