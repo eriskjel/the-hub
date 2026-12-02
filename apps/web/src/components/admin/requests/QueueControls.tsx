@@ -70,7 +70,8 @@ export function QueueControls({
 
     useEffect(() => {
         if (!open) return;
-        const handleClickOutside = (e: MouseEvent) => {
+        // Not mousedown: a Radix Select trigger cancels pointerdown, so no mousedown follows it.
+        const handleClickOutside = (e: PointerEvent) => {
             if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
         };
         const handleEscape = (e: KeyboardEvent) => {
@@ -78,10 +79,10 @@ export function QueueControls({
             setOpen(false);
             menuRef.current?.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
         };
-        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener("pointerdown", handleClickOutside);
         document.addEventListener("keydown", handleEscape);
         return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("pointerdown", handleClickOutside);
             document.removeEventListener("keydown", handleEscape);
         };
     }, [open]);

@@ -125,6 +125,17 @@ it("closes the menu on Escape and returns focus to its button", () => {
     expect(trigger).toHaveFocus();
 });
 
+it("closes the menu on a press outside it, even one with no mousedown", () => {
+    render(<QueueControls item={item} title="A movie" />);
+    openMenu();
+    // The retention dropdown's trigger cancels pointerdown, so the browser sends no mousedown.
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByRole("button", { name: "More actions for A movie" })).toHaveAttribute(
+        "aria-expanded",
+        "false"
+    );
+});
+
 it("sends the displayed request revision and disables all row actions while saving", async () => {
     let resolve!: (result: AdminMediaResult) => void;
     vi.mocked(adminRequestAction).mockReturnValueOnce(
