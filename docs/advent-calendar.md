@@ -27,7 +27,19 @@ Environment variables for the web app:
 | `ADVENT_YEAR`      | no       | Which year's rows to show. Defaults to the current year in Oslo.                                                                                                                                                     |
 | `ADVENT_TODAY`     | no       | Development only (`YYYY-MM-DD`): pretend it's another day to try later doors. Ignored in production.                                                                                                                 |
 
-The header shows a 🎄 link to her in December, and to admins all year.
+While the calendar is in season, the header shows a 🎄 link to her in December, and to admins all year.
+
+## Closing for the season
+
+`ADVENT_IN_SEASON` in `apps/web/src/lib/advent/constants.ts` turns the calendar on
+and off; changes take effect on deploy. When it is `false`, she gets a 404, passcodes
+are refused and the header link is hidden for everyone. Admins can still use
+`/no/advent` and **Admin → Julekalender**, so next year's doors can be prepared.
+Doors and images in Supabase are kept.
+
+To reopen, set it to `true` and deploy.
+
+## Production environment
 
 For Vercel, add `ADVENT_RECIPIENT` to the **Production** environment, using her
 existing Supabase account's email or user id. Optionally set `ADVENT_GREETING`

@@ -1,15 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb, type FakeDb } from "@/tests/fakeSupabase";
 
-const { createAdmin } = vi.hoisted(() => ({ createAdmin: vi.fn() }));
+const { createAdmin, getUser, season } = vi.hoisted(() => ({
+    createAdmin: vi.fn(),
+    getUser: vi.fn(),
+    season: { open: true },
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: createAdmin }));
-vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/utils/supabase/server", () => ({
+    createClient: async () => ({ auth: { getUser } }),
+}));
+vi.mock("../constants", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../constants")>()),
+    get ADVENT_IN_SEASON() {
+        return season.open;
+    },
+}));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import {
     adventToday,
     doorState,
+    getAdventViewer,
     isRecipient,
     loadAdventDoors,
     MAX_PASSCODE_ATTEMPTS,
@@ -126,6 +139,28 @@ describe("isRecipient", () => {
         vi.stubEnv("ADVENT_RECIPIENT", "");
         expect(isRecipient({ id: "x", email: "" })).toBe(false);
         vi.unstubAllEnvs();
+    });
+});
+
+describe("getAdventViewer", () => {
+    const her = { id: "her", email: "her@example.test", app_metadata: {} };
+    const admin = { id: "admin", email: "a@example.test", app_metadata: { role: "admin" } };
+
+    afterEach(() => {
+        season.open = true;
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        [true, "recipient"],
+        [false, undefined],
+    ])("with the season open=%s, she is seen as %s and admins keep access", async (open, kind) => {
+        vi.stubEnv("ADVENT_RECIPIENT", her.email);
+        season.open = open;
+        getUser.mockResolvedValue({ data: { user: her } });
+        expect((await getAdventViewer())?.kind).toBe(kind);
+        getUser.mockResolvedValue({ data: { user: admin } });
+        expect((await getAdventViewer())?.kind).toBe("admin");
     });
 });
 
