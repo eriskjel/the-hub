@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { isAdminFromUser } from "@/lib/auth/isAdmin";
-import { MAX_PASSCODE_ATTEMPTS } from "./constants";
+import { ADVENT_IN_SEASON, MAX_PASSCODE_ATTEMPTS } from "./constants";
 import { ADVENT_DOORS, ADVENT_TIME_ZONE, type CalendarDate, osloDate } from "./dates";
 
 export const IMAGE_BUCKET = "advent";
@@ -86,7 +86,7 @@ export async function getAdventViewer(): Promise<Viewer | null> {
     // Admin first: an admin listed in ADVENT_RECIPIENT keeps the controls and
     // can test passcodes without using them up.
     if (isAdminFromUser(user)) return { kind: "admin", user };
-    if (isRecipient(user)) return { kind: "recipient", user };
+    if (ADVENT_IN_SEASON && isRecipient(user)) return { kind: "recipient", user };
     return null;
 }
 

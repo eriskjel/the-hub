@@ -6,6 +6,7 @@ import type { User } from "@supabase/supabase-js";
 import { isAdminFromUser } from "@/lib/auth/isAdmin";
 import { getOwnMembership } from "@/lib/media/membership.server";
 import { adventToday, isRecipient } from "@/lib/advent/calendar.server";
+import { ADVENT_IN_SEASON } from "@/lib/advent/constants";
 import ThemeToggle from "@/components/ThemeToggle";
 import UserMenu from "@/components/UserMenu";
 
@@ -25,8 +26,11 @@ export default async function Header({ variant = "solid", mode = "sticky" }: Hea
 
     const isMediaMember = user ? await hasMediaAccess(user) : false;
     const isAdmin = isAdminFromUser(user);
-    // Her during December; admins all year so they can prepare it.
-    const showAdvent = !!user && (isAdmin || (isRecipient(user) && adventToday().month === 12));
+    // While in season: her during December, admins any time. Off season admins use Admin → Julekalender.
+    const showAdvent =
+        ADVENT_IN_SEASON &&
+        !!user &&
+        (isAdmin || (isRecipient(user) && adventToday().month === 12));
 
     const position = mode === "fixed" ? "fixed" : "sticky";
     const base = `${position} top-0 z-50 h-16 w-full backdrop-blur-sm`;
